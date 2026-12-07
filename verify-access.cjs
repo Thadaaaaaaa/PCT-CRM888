@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
+const crypto = require('node:crypto');
 const assert = require('node:assert/strict');
 const html = fs.readFileSync(__dirname+'/index.html','utf8');
 function codeBetween(start,end){return html.slice(html.indexOf(start),html.indexOf(end,html.indexOf(start)));}
@@ -16,6 +17,47 @@ assert.equal(ctx.getSearchableCatalogItems().length,1,'New Manager items are exc
 assert(html.includes('getSearchableCatalogItems().map(item=>({item, score: scoreItem(item, q)}))'));
 assert(html.includes('managerGateIsOpen() ? DATA : getSearchableCatalogItems()'),'Locked safe-copy omits Manager items');
 assert(html.includes('ต้องปลดล็อกก่อน Export'),'Full backup cannot bypass Manager UI gate');
+
+// Verify Manager default password hash, custom password override, and access guards
+const expectedDefaultHash = crypto.createHash('sha256').update('Precision888@','utf8').digest('hex');
+assert(html.includes(`const MANAGER_GATE_DEFAULT_HASH = '${expectedDefaultHash}';`),'Default Manager hash matches Precision888@');
+assert(!html.includes('Precision888@'),'Plaintext password never appears anywhere in index.html');
+const lsStore = new Map();
+const ssStore = new Map();
+const mgrCtx = vm.createContext({
+  localStorage:{getItem:k=>lsStore.has(k)?lsStore.get(k):null,setItem:(k,v)=>lsStore.set(k,String(v)),removeItem:k=>lsStore.delete(k)},
+  sessionStorage:{getItem:k=>ssStore.has(k)?ssStore.get(k):null,setItem:(k,v)=>ssStore.set(k,String(v)),removeItem:k=>ssStore.delete(k),get length(){return ssStore.size;}},
+  Object:{keys:obj=>obj===mgrCtx.sessionStorage?Array.from(ssStore.keys()):Object.keys(obj)},
+  CATS:[{id:'cat_esfziig5',name:'Manager'},{id:'cust',name:'Customer'}],
+  activeCategory:'cat_esfziig5',
+  reorderMode:true,
+  render(){mgrCtx._rendered=(mgrCtx._rendered||0)+1;},
+  showToast(msg){mgrCtx._lastToast=msg;}
+});
+vm.runInContext(codeBetween('const MANAGER_CATEGORY_ID =','\nlet managerGatePendingCategory = null;'),mgrCtx);
+vm.runInContext(codeBetween('function isManagerCategory(','\nasync function selectCategory'),mgrCtx);
+vm.runInContext(codeBetween('function managerGateIsOpen(','\nasync function managerGateDigest'),mgrCtx);
+assert.equal(mgrCtx.managerGateActiveHash(),expectedDefaultHash);
+assert.equal(mgrCtx.managerGateHasCustomPassword(),false);
+assert.equal(mgrCtx.managerGateIsOpen(),false);
+mgrCtx.managerGateSetUnlocked(true);
+assert.equal(mgrCtx.managerGateIsOpen(),true);
+const customHash = crypto.createHash('sha256').update('NewManagerPass!99','utf8').digest('hex');
+lsStore.set('pct_manager_gate_custom_hash_v1',customHash);
+assert.equal(mgrCtx.managerGateActiveHash(),customHash);
+assert.equal(mgrCtx.managerGateHasCustomPassword(),true);
+assert.equal(mgrCtx.managerGateIsOpen(),false,'Changing active hash invalidates previous session token');
+mgrCtx.managerGateSetUnlocked(true);
+assert.equal(mgrCtx.managerGateIsOpen(),true);
+mgrCtx.managerGateLock(true);
+assert.equal(mgrCtx.managerGateIsOpen(),false,'managerGateLock clears session');
+assert.equal(mgrCtx.activeCategory,'cust','managerGateLock redirects away from Manager tab');
+assert.equal(mgrCtx.getDefaultPublicCategoryId(),'cust','Default public category skips Manager even if Manager is first');
+assert(html.includes('id="managerSettingsOverlay"') && html.includes('id="managerSettingsBtn"') && html.includes('id="managerSettingsBannerBtn"'),'Manager Settings UI and triggers exist');
+assert(html.includes('const visibleCats = managerGateIsOpen() ? CATS : CATS.filter(c=>!isManagerCategory(c));'),'Add/Edit modal hides Manager category while locked');
+assert(html.includes('if(isManagerCategory(newCategory) && !managerGateIsOpen())'),'saveModal guards Manager category');
+assert(html.includes('if(catId && isManagerCategory(catId) && !managerGateIsOpen())'),'openCatModal guards Manager category');
+assert(html.includes('if(isManagerCategory(cat) && !managerGateIsOpen())'),'render() guards Manager category');
 const zone = vm.createContext({window:{}});
 vm.runInContext(fs.readFileSync(__dirname+'/data/postcode-zones.js','utf8'),zone);
 assert.equal(zone.window.PCT_POSTCODE_ZONE_REFERENCE.length,6);

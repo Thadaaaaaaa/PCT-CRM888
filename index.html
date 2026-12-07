@@ -845,6 +845,7 @@ body.pct-design-mode .card [data-card-action="delete"]:hover{color:#b91c1c;borde
         <button class="btn secondary topbar-more-btn" id="topbarMoreBtn" type="button" aria-expanded="false" aria-controls="topbarMenu" aria-label="ตั้งค่าระบบ" title="ตั้งค่าระบบ"><svg class="pct-settings-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M19.11,9.05 L19.51,10.32 L21.86,10.36 L21.86,13.64 L19.51,13.68 L19.11,14.95 L19.11,14.95 L18.50,16.13 L20.14,17.81 L17.81,20.14 L16.13,18.50 L14.95,19.11 L14.95,19.11 L13.68,19.51 L13.64,21.86 L10.36,21.86 L10.32,19.51 L9.05,19.11 L9.05,19.11 L7.87,18.50 L6.19,20.14 L3.86,17.81 L5.50,16.13 L4.89,14.95 L4.89,14.95 L4.49,13.68 L2.14,13.64 L2.14,10.36 L4.49,10.32 L4.89,9.05 L4.89,9.05 L5.50,7.87 L3.86,6.19 L6.19,3.86 L7.87,5.50 L9.05,4.89 L9.05,4.89 L10.32,4.49 L10.36,2.14 L13.64,2.14 L13.68,4.49 L14.95,4.89 L14.95,4.89 L16.13,5.50 L17.81,3.86 L20.14,6.19 L18.50,7.87 L19.11,9.05 Z"/><circle cx="12" cy="12" r="3.2"/></svg><span class="lbl"> ตั้งค่า</span></button>
         <div class="topbar-menu" id="topbarMenu" role="menu" aria-label="ตั้งค่าระบบ">
           <button class="btn secondary" id="apiSettingsBtn" type="button">🔗 การเชื่อมต่อ API ทุกหน้า</button>
+          <button class="btn secondary" id="managerSettingsBtn" type="button">🔐 ตั้งค่ารหัสผ่าน Manager</button>
           <button class="btn secondary" id="helpBtn" type="button">❓ การจัดเก็บและซิงก์ข้อมูล</button>
           <button class="btn secondary" id="exportBtn" type="button">⬇️ Export ข้อมูลสำรอง</button>
           <button class="btn secondary" id="catalogCopyBtn" type="button">📋 คัดลอกเฉพาะข้อมูลหัวข้อ</button>
@@ -1016,6 +1017,86 @@ body.pct-design-mode .card [data-card-action="delete"]:hover{color:#b91c1c;borde
   </form>
 </div>
 
+<style id="pctManagerSettingsStyles">
+#managerSettingsOverlay .modal{max-width:560px}
+#managerSettingsOverlay h3{margin-bottom:6px}
+.mgr-status-box{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel2);margin:12px 0 16px}
+.mgr-status-info{display:flex;flex-direction:column;gap:4px;min-width:0}
+.mgr-status-badge{display:inline-flex;align-items:center;gap:6px;width:fit-content;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(21,128,61,.12);color:#15803d}
+.mgr-status-badge[data-mode=custom]{background:rgba(234,88,12,.14);color:#c2410c}
+.mgr-status-note{font-size:12px;color:var(--muted);line-height:1.5}
+.mgr-quick-actions{display:flex;gap:8px;flex-wrap:wrap}
+.mgr-pass-wrap{position:relative;display:flex;align-items:center}
+.mgr-pass-wrap input{width:100%;padding-right:44px}
+.mgr-pass-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:none;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:15px}
+.mgr-pass-toggle:hover{background:rgba(15,23,42,.06);color:var(--text)}
+.mgr-advanced{margin-top:14px;border:1px dashed var(--line);border-radius:12px;padding:10px 14px;background:var(--panel)}
+.mgr-advanced summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--text)}
+.mgr-advanced p{margin:8px 0 10px;font-size:12px;color:var(--muted);line-height:1.6}
+.mgr-hash-row{display:flex;gap:8px;align-items:center}
+.mgr-hash-row code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;padding:8px 10px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);color:var(--text)}
+.mgr-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.mgr-footer-right{display:flex;gap:8px;margin-left:auto}
+@media(max-width:520px){#managerSettingsOverlay{padding:10px}#managerSettingsOverlay .modal{padding:16px}.mgr-footer{flex-direction:column;align-items:stretch}.mgr-footer-right{margin-left:0;display:grid;grid-template-columns:1fr 1fr}.mgr-footer .btn{min-height:42px}}
+</style>
+<div class="overlay" id="managerSettingsOverlay">
+  <form class="modal" id="managerSettingsForm" role="dialog" aria-modal="true" aria-labelledby="managerSettingsTitle">
+    <h3 id="managerSettingsTitle">🔐 การตั้งค่า Manager</h3>
+    <p class="pct-api-intro">เปลี่ยนรหัสผ่านสำหรับเข้าใช้งานหมวด Manager หรือสั่งล็อกสิทธิ์ทันที รหัสผ่านจะถูกจัดเก็บในรูปแบบ SHA-256 Hash เท่านั้น ไม่บันทึกรหัสผ่านจริง</p>
+    <div class="mgr-status-box">
+      <div class="mgr-status-info">
+        <span class="mgr-status-badge" id="mgrModeBadge">รหัสผ่านเริ่มต้นของระบบ</span>
+        <span class="mgr-status-note" id="mgrModeNote">สถานะ: ปลดล็อกอยู่สำหรับเซสชันนี้</span>
+      </div>
+      <div class="mgr-quick-actions">
+        <button class="btn secondary small" type="button" id="mgrOpenApiBtn">🔗 ตั้งค่า API</button>
+        <button class="btn secondary small" type="button" id="mgrLockNowBtn">🔒 ล็อกทันที</button>
+      </div>
+    </div>
+    <section class="pct-api-card">
+      <h4>เปลี่ยนรหัสผ่าน Manager</h4>
+      <div class="field">
+        <label for="mgrCurrentPass">รหัสผ่านปัจจุบัน</label>
+        <div class="mgr-pass-wrap">
+          <input type="password" id="mgrCurrentPass" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="ใส่รหัสผ่านปัจจุบัน">
+          <button type="button" class="mgr-pass-toggle" data-toggle-pass="mgrCurrentPass" aria-label="แสดงหรือซ่อนรหัสผ่าน" title="แสดง/ซ่อนรหัสผ่าน">👁</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="mgrNewPass">รหัสผ่านใหม่</label>
+        <div class="mgr-pass-wrap">
+          <input type="password" id="mgrNewPass" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="อย่างน้อย 6 ตัวอักษร">
+          <button type="button" class="mgr-pass-toggle" data-toggle-pass="mgrNewPass" aria-label="แสดงหรือซ่อนรหัสผ่าน" title="แสดง/ซ่อนรหัสผ่าน">👁</button>
+        </div>
+        <div class="hint">แนะนำอย่างน้อย 8 ตัวอักษร ผสมตัวพิมพ์ใหญ่ ตัวเลข และสัญลักษณ์ เช่น MyPass2026@</div>
+      </div>
+      <div class="field">
+        <label for="mgrConfirmPass">ยืนยันรหัสผ่านใหม่</label>
+        <div class="mgr-pass-wrap">
+          <input type="password" id="mgrConfirmPass" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="ใส่รหัสผ่านใหม่อีกครั้ง">
+          <button type="button" class="mgr-pass-toggle" data-toggle-pass="mgrConfirmPass" aria-label="แสดงหรือซ่อนรหัสผ่าน" title="แสดง/ซ่อนรหัสผ่าน">👁</button>
+        </div>
+      </div>
+      <p id="managerSettingsStatus" class="pct-api-status" role="status" aria-live="polite"></p>
+    </section>
+    <details class="mgr-advanced">
+      <summary>ข้อมูลสำหรับอัปเดตรหัสผ่านให้มีผลทุกเครื่อง (GitHub Pages)</summary>
+      <p>การเปลี่ยนรหัสผ่านในหน้านี้จะมีผลทันทีบนเบราว์เซอร์เครื่องนี้ (localStorage) หากต้องการให้รหัสผ่านใหม่เป็นค่าเริ่มต้นเหมือนกันทุกเครื่อง ให้นำค่า SHA-256 Hash ด้านล่างไปแทนที่ <code>MANAGER_GATE_DEFAULT_HASH</code> ในไฟล์ <code>index.html</code> แล้ว Publish ขึ้น GitHub</p>
+      <div class="mgr-hash-row">
+        <code id="mgrActiveHashPreview"></code>
+        <button class="btn secondary small" type="button" id="mgrCopyHashBtn">📋 คัดลอก Hash</button>
+      </div>
+    </details>
+    <div class="mgr-footer">
+      <button class="btn ghost small" type="button" id="mgrResetDefaultPassBtn">รีเซ็ตกลับเป็นรหัสเริ่มต้น</button>
+      <div class="mgr-footer-right">
+        <button class="btn secondary" type="button" id="managerSettingsCancel">ปิด</button>
+        <button class="btn" type="submit" id="mgrSavePassBtn">บันทึกรหัสผ่านใหม่</button>
+      </div>
+    </div>
+  </form>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- ===== Mobile bottom navigation ===== -->
@@ -1080,9 +1161,52 @@ const RETIRED_CATALOG_ITEM_IDS = new Set(['item_g2f2zimm','item_9xx075sw']);
 let LAYOUT = {};
 let activeCategory = null;
 const MANAGER_CATEGORY_ID = 'cat_esfziig5';
-const MANAGER_GATE_HASH = 'eee04ea33003b81d117d0f7d3a43753290fc8592ae2b3fb557727e6bb8be384a';
-// Bind the local unlock session to this password revision.
-const MANAGER_GATE_KEY = 'pct_manager_gate_v2_' + MANAGER_GATE_HASH.slice(0,12);
+const MANAGER_GATE_DEFAULT_HASH = '3592d2422e4807818968205bafcd5e69049a6bb15973f6a3da6491d8dc316412';
+const MANAGER_GATE_CUSTOM_HASH_KEY = 'pct_manager_gate_custom_hash_v1';
+function managerGateReadCustomHash(){
+  try{
+    const value = String(localStorage.getItem(MANAGER_GATE_CUSTOM_HASH_KEY) || '').trim().toLowerCase();
+    return /^[0-9a-f]{64}$/.test(value) ? value : '';
+  }catch(e){ return ''; }
+}
+function managerGateActiveHash(){
+  return managerGateReadCustomHash() || MANAGER_GATE_DEFAULT_HASH;
+}
+function managerGateHasCustomPassword(){
+  const custom = managerGateReadCustomHash();
+  return Boolean(custom && custom !== MANAGER_GATE_DEFAULT_HASH);
+}
+// Bind the local unlock session to the active password revision.
+function managerGateSessionKey(){
+  return 'pct_manager_gate_v2_' + managerGateActiveHash().slice(0,12);
+}
+function managerGateClearAllSessions(){
+  try{
+    Object.keys(sessionStorage).forEach(k=>{
+      if(k.startsWith('pct_manager_gate_v2_')) sessionStorage.removeItem(k);
+    });
+  }catch(e){}
+}
+function managerGateSetUnlocked(unlocked){
+  try{
+    const key = managerGateSessionKey();
+    if(unlocked) sessionStorage.setItem(key,'ok');
+    else sessionStorage.removeItem(key);
+  }catch(e){}
+}
+function getDefaultPublicCategoryId(){
+  const firstPublic = CATS.find(c=>!isManagerCategory(c));
+  return firstPublic ? firstPublic.id : (CATS.length ? CATS[0].id : null);
+}
+function managerGateLock(silent){
+  managerGateClearAllSessions();
+  if(isManagerCategory(activeCategory)){
+    activeCategory = getDefaultPublicCategoryId();
+    reorderMode = false;
+  }
+  render();
+  if(!silent) showToast('ล็อกหมวด Manager แล้ว');
+}
 let managerGatePendingCategory = null;
 let editingId = null;
 let editingCatId = null;
@@ -1365,7 +1489,7 @@ SHEET_CONFIG = useLatestDataExport ? {...SHEET_CONFIG, ...(PUBLIC_DATA_PAYLOAD.s
 SHEET_CONFIG.webAppUrl = pctNormalizeSheetUrl(SHEET_CONFIG.webAppUrl);
 DAILY_REPORTS = (useLatestDataExport && PUBLIC_DATA_PAYLOAD.dailyReports) ? PUBLIC_DATA_PAYLOAD.dailyReports : ((parsed && parsed.dailyReports) ? parsed.dailyReports : {});
 pctGetSheetUrl();
-activeCategory = CATS.length ? CATS[0].id : null;
+activeCategory = typeof getDefaultPublicCategoryId === 'function' ? getDefaultPublicCategoryId() : (CATS.length ? CATS[0].id : null);
 initSidebarCollapse();
 setupGlobalEvents();
 saveAll();
@@ -1523,9 +1647,10 @@ closeSidebarMobile(); render();
 window.scrollTo({top:0,behavior:'auto'});
 }
 function managerGateIsOpen(){
-try{return sessionStorage.getItem(MANAGER_GATE_KEY)==='ok';}catch(e){return false;}
+try{return sessionStorage.getItem(managerGateSessionKey())==='ok';}catch(e){return false;}
 }
 async function managerGateDigest(value){
+if(!window.crypto || !window.crypto.subtle) throw new Error('Web Crypto unavailable');
 const bytes = new TextEncoder().encode(value);
 const digest = await crypto.subtle.digest('SHA-256', bytes);
 return Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -1537,11 +1662,18 @@ overlay = document.createElement('div');
 overlay.id = 'managerLockOverlay';
 overlay.setAttribute('role','dialog');
 overlay.setAttribute('aria-modal','true');
-overlay.innerHTML = `<div class="manager-lock-card" role="document"><div class="manager-lock-icon">🔒</div><h3>Manager</h3><p>ส่วนนี้จำกัดสิทธิ์การเข้าถึง กรุณาใส่รหัสผ่านเพื่อดำเนินการต่อ</p><label>รหัสผ่าน<input id="managerLockInput" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"></label><div id="managerLockError" class="manager-lock-error" aria-live="polite"></div><div class="manager-lock-actions"><button type="button" class="manager-lock-cancel">ยกเลิก</button><button type="button" class="manager-lock-submit">เข้าใช้งาน</button></div></div>`;
+overlay.innerHTML = `<div class="manager-lock-card" role="document"><div class="manager-lock-icon">🔒</div><h3>Manager</h3><p>ส่วนนี้จำกัดสิทธิ์การเข้าถึง กรุณาใส่รหัสผ่านเพื่อดำเนินการต่อ</p><label>รหัสผ่าน<div class="mgr-pass-wrap"><input id="managerLockInput" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"><button type="button" class="mgr-pass-toggle" id="managerLockToggle" aria-label="แสดงหรือซ่อนรหัสผ่าน" title="แสดง/ซ่อนรหัสผ่าน">👁</button></div></label><div id="managerLockError" class="manager-lock-error" aria-live="polite"></div><div class="manager-lock-actions"><button type="button" class="manager-lock-cancel">ยกเลิก</button><button type="button" class="manager-lock-submit">เข้าใช้งาน</button></div></div>`;
 document.body.appendChild(overlay);
 const input = overlay.querySelector('#managerLockInput');
+const toggleBtn = overlay.querySelector('#managerLockToggle');
 const error = overlay.querySelector('#managerLockError');
-const close = (result)=>{ overlay.classList.remove('show'); input.value=''; error.textContent=''; if(typeof overlay._managerResolve==='function'){ const resolve=overlay._managerResolve; overlay._managerResolve=null; resolve(Boolean(result)); } };
+toggleBtn.addEventListener('click', ()=>{
+const showing = input.type === 'text';
+input.type = showing ? 'password' : 'text';
+toggleBtn.textContent = showing ? '👁' : '🙈';
+input.focus();
+});
+const close = (result)=>{ overlay.classList.remove('show'); input.value=''; input.type='password'; toggleBtn.textContent='👁'; error.textContent=''; if(typeof overlay._managerResolve==='function'){ const resolve=overlay._managerResolve; overlay._managerResolve=null; resolve(Boolean(result)); } };
 overlay.querySelector('.manager-lock-cancel').addEventListener('click', ()=>{ managerGatePendingCategory=null; close(false); });
 overlay.querySelector('.manager-lock-submit').addEventListener('click', async ()=>{
 const value = input.value;
@@ -1550,12 +1682,12 @@ const submit = overlay.querySelector('.manager-lock-submit');
 submit.disabled = true; error.textContent='กำลังตรวจสอบ…';
 try{
 const digest = await managerGateDigest(value);
-if(digest!==MANAGER_GATE_HASH){ error.textContent='รหัสผ่านไม่ถูกต้อง'; input.select(); return; }
-try{ sessionStorage.setItem(MANAGER_GATE_KEY,'ok'); }catch(e){}
+if(digest!==managerGateActiveHash()){ error.textContent='รหัสผ่านไม่ถูกต้อง'; input.select(); return; }
+managerGateSetUnlocked(true);
 close(true);
 const pending = managerGatePendingCategory; managerGatePendingCategory=null;
 if(pending) { activeCategory=pending; reorderMode=false; document.getElementById('ask').value=''; closeSidebarMobile(); render(); }
-}catch(e){ error.textContent='ไม่สามารถตรวจสอบรหัสผ่านได้ กรุณาลองใหม่'; }
+}catch(e){ error.textContent=(!window.crypto || !window.crypto.subtle) ? 'เบราว์เซอร์ไม่รองรับการตรวจสอบรหัสผ่านในโหมดนี้ กรุณาเปิดผ่าน HTTPS' : 'ไม่สามารถตรวจสอบรหัสผ่านได้ กรุณาลองใหม่'; }
 finally{ submit.disabled=false; }
 });
 input.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); overlay.querySelector('.manager-lock-submit').click(); } if(e.key==='Escape'){ managerGatePendingCategory=null; close(false); } });
@@ -1689,7 +1821,20 @@ breadcrumb.innerHTML = 'PCT × Xiaomi';
 main.innerHTML = '<div class="empty">ยังไม่มีหมวดหมู่ — กด "+ เพิ่มหมวดหมู่ใหม่" ที่แถบด้านซ้ายเพื่อเริ่มต้น</div>';
 return;
 }
-const cat = CATS.find(c=>c.id===activeCategory) || CATS[0];
+let cat = CATS.find(c=>c.id===activeCategory) || CATS.find(c=>!isManagerCategory(c)) || CATS[0];
+if(isManagerCategory(cat) && !managerGateIsOpen()){
+const publicCat = CATS.find(c=>!isManagerCategory(c));
+if(publicCat){
+cat = publicCat;
+} else {
+activeCategory = cat.id;
+breadcrumb.innerHTML = `PCT × Xiaomi <span class="sep">/</span> <b>🔒 ${escapeHtml(cat.name)}</b>`;
+main.innerHTML = `<div class="empty">ส่วนนี้จำกัดสิทธิ์การเข้าถึง กรุณาปลดล็อก Manager ก่อน<div style="margin-top:14px"><button type="button" class="btn" id="managerUnlockInlineBtn">🔒 ปลดล็อก Manager</button></div></div>`;
+const unlockBtn = main.querySelector('#managerUnlockInlineBtn');
+if(unlockBtn) unlockBtn.onclick = ()=>selectCategory(cat.id);
+return;
+}
+}
 activeCategory = cat.id;
 breadcrumb.innerHTML = `PCT × Xiaomi <span class="sep">/</span> <b>${cat.icon} ${escapeHtml(cat.name)}</b>`;
 if(cat.id === 'cat_1ysw82rn'){
@@ -1710,12 +1855,19 @@ banner.className = 'page-banner';
 banner.style.setProperty('--badge-bg', hexToRgba(cat.color, 0.14));
 if(cat.bgColor){ banner.style.setProperty('--banner-bg', cat.bgColor); }
 const totalCount = DATA.filter(d=>d.category===cat.id).length;
+const managerBannerBtns = isManagerCategory(cat) ? `
+<button class="btn secondary" id="managerSettingsBannerBtn" type="button">⚙️ ตั้งค่า Manager</button>
+<button class="btn secondary" id="managerLockBannerBtn" type="button">🔒 ล็อก</button>` : '';
 banner.innerHTML = `<div class="left"><div class="badge">${cat.icon}</div><div><h2>${escapeHtml(cat.name)}</h2><div class="sub">${totalCount} รายการ</div></div></div>
-<div class="right-actions">
+<div class="right-actions">${managerBannerBtns}
 <button class="btn secondary" id="repackBtn">📦 รวมเป็นบรรทัดเดียว</button>
 <button class="btn secondary reorder-toggle${reorderMode?' on':''}" id="reorderBtn">${reorderMode ? '✓ เสร็จสิ้นการจัดเรียง' : '↕ จัดเรียง/แบ่งบรรทัด'}</button>
 </div>`;
 main.appendChild(banner);
+const mgrSettingsBtn = banner.querySelector('#managerSettingsBannerBtn');
+if(mgrSettingsBtn) mgrSettingsBtn.onclick = ()=>openManagerSettings(mgrSettingsBtn);
+const mgrLockBtn = banner.querySelector('#managerLockBannerBtn');
+if(mgrLockBtn) mgrLockBtn.onclick = ()=>managerGateLock();
 banner.querySelector('#reorderBtn').onclick = ()=>{ reorderMode = !reorderMode; render(); };
 banner.querySelector('#repackBtn').onclick = ()=>{
 if(!confirm('รวมการ์ดทั้งหมดในหมวดหมู่นี้ไว้บรรทัดเดียว (ป้ายชื่อบรรทัดเดิมจะหายไป) ใช่หรือไม่?')) return;
@@ -2081,12 +2233,15 @@ document.getElementById('historyOverlay').classList.add('show');
 function refreshCategorySelect(selectedId){
 const sel = document.getElementById('f-category');
 sel.innerHTML = '';
-CATS.forEach(c=>{
+const visibleCats = managerGateIsOpen() ? CATS : CATS.filter(c=>!isManagerCategory(c));
+visibleCats.forEach(c=>{
 const opt = document.createElement('option');
 opt.value = c.id; opt.textContent = c.icon + ' ' + c.name;
 sel.appendChild(opt);
 });
-sel.value = selectedId || activeCategory || (CATS[0] && CATS[0].id) || '';
+const preferred = selectedId || activeCategory;
+const hasPreferred = visibleCats.some(c=>c.id===preferred);
+sel.value = hasPreferred ? preferred : ((visibleCats[0] && visibleCats[0].id) || '');
 }
 function openEdit(id){
 editingId = id;
@@ -2134,6 +2289,17 @@ if(!title){ showToast('กรุณากรอกชื่อหัวข้อ
 const enteredUrl = document.getElementById('f-url').value.trim();
 if(enteredUrl && !safeExternalUrl(enteredUrl)){ showToast('ลิงก์ต้องเป็น URL แบบ https:// หรือ http://'); return; }
 const newCategory = document.getElementById('f-category').value;
+if(isManagerCategory(newCategory) && !managerGateIsOpen()){
+showToast('ต้องปลดล็อก Manager ก่อนเพิ่มหรือย้ายรายการเข้าหมวด Manager');
+return;
+}
+if(editingId){
+const currentItem = DATA.find(d=>d.id===editingId);
+if(currentItem && isManagerCategory(currentItem.category) && !managerGateIsOpen()){
+showToast('ต้องปลดล็อก Manager ก่อนแก้ไขรายการในหมวด Manager');
+return;
+}
+}
 const now = Date.now();
 const obj = {
 category: newCategory,
@@ -2250,7 +2416,11 @@ wrap.appendChild(el);
 });
 document.getElementById('c-bgcolor').value = selected || '#FFFFFF';
 }
-function openCatModal(catId){
+async function openCatModal(catId){
+if(catId && isManagerCategory(catId) && !managerGateIsOpen()){
+const unlocked = await openManagerGate();
+if(!unlocked) return;
+}
 editingCatId = catId;
 const isEdit = !!catId;
 document.getElementById('catModalTitle').textContent = isEdit ? 'แก้ไขหมวดหมู่' : 'เพิ่มหมวดหมู่ใหม่';
@@ -2286,6 +2456,10 @@ showToast('บันทึกหมวดหมู่เรียบร้อย
 }
 function deleteCategory(){
 if(!editingCatId) return;
+if(isManagerCategory(editingCatId) && !managerGateIsOpen()){
+showToast('ต้องปลดล็อก Manager ก่อนลบหมวด Manager');
+return;
+}
 const itemCount = DATA.filter(d=>d.category===editingCatId).length;
 const msg = itemCount > 0
 ? `หมวดหมู่นี้มี ${itemCount} รายการอยู่ — ลบหมวดหมู่จะลบรายการทั้งหมดในนี้ด้วย ใช่หรือไม่?`
@@ -2294,7 +2468,7 @@ if(!confirm(msg)) return;
 DATA = DATA.filter(d=>d.category!==editingCatId);
 CATS = CATS.filter(c=>c.id!==editingCatId);
 delete LAYOUT[editingCatId];
-if(activeCategory===editingCatId){ activeCategory = CATS.length ? CATS[0].id : null; }
+if(activeCategory===editingCatId){ activeCategory = getDefaultPublicCategoryId(); }
 saveAll();
 closeCatModal(); render();
 showToast('ลบหมวดหมู่แล้ว');
@@ -2360,7 +2534,7 @@ CATALOG_GROUPS = sanitizeCatalogGroups(Array.isArray(payload.catalogGroups) ? pa
 CASES = Array.isArray(payload.cases) ? sanitizeCases(payload.cases) : sanitizeCases(CASES);
 SHEET_CONFIG = payload.sheetConfig ? {...SHEET_CONFIG, ...payload.sheetConfig} : SHEET_CONFIG;
 DAILY_REPORTS = payload.dailyReports ? payload.dailyReports : DAILY_REPORTS;
-activeCategory = CATS.length ? CATS[0].id : null;
+activeCategory = getDefaultPublicCategoryId();
 reorderMode = false;
 document.getElementById('ask').value = '';
 saveAll();
@@ -2474,9 +2648,175 @@ form.onsubmit = function(event){
   window.location.reload();
 };
 }
+let managerSettingsOpener = null;
+function refreshManagerSettingsView(){
+  const badge = document.getElementById('mgrModeBadge');
+  const note = document.getElementById('mgrModeNote');
+  const hashPreview = document.getElementById('mgrActiveHashPreview');
+  const resetBtn = document.getElementById('mgrResetDefaultPassBtn');
+  const isCustom = managerGateHasCustomPassword();
+  if(badge){
+    badge.textContent = isCustom ? 'ใช้รหัสผ่านที่กำหนดเองในเครื่องนี้' : 'ใช้รหัสผ่านเริ่มต้นของระบบ';
+    badge.dataset.mode = isCustom ? 'custom' : 'default';
+  }
+  if(note){
+    note.textContent = isCustom
+      ? 'สถานะ: ปลดล็อกอยู่ · รหัสผ่านที่ตั้งเองจะมีผลบนเบราว์เซอร์นี้'
+      : 'สถานะ: ปลดล็อกอยู่ · ใช้รหัสผ่านเริ่มต้นร่วมกันทุกเครื่อง';
+  }
+  if(hashPreview) hashPreview.textContent = managerGateActiveHash();
+  if(resetBtn) resetBtn.style.display = isCustom ? 'inline-flex' : 'none';
+}
+async function openManagerSettings(trigger){
+  closeTopbarMenu();
+  managerSettingsOpener = trigger || document.getElementById('topbarMoreBtn');
+  if(!managerGateIsOpen()){
+    const unlocked = await openManagerGate();
+    if(!unlocked) return;
+  }
+  const overlay = document.getElementById('managerSettingsOverlay');
+  const form = document.getElementById('managerSettingsForm');
+  const status = document.getElementById('managerSettingsStatus');
+  if(!overlay || !form) return;
+  form.reset();
+  form.querySelectorAll('.mgr-pass-toggle').forEach(btn=>{
+    const field = document.getElementById(btn.dataset.togglePass);
+    if(field) field.type = 'password';
+    btn.textContent = '👁';
+  });
+  if(status){ status.textContent = ''; delete status.dataset.state; }
+  refreshManagerSettingsView();
+  overlay.classList.add('show');
+  const firstInput = document.getElementById('mgrCurrentPass');
+  if(firstInput) setTimeout(()=>firstInput.focus(), 40);
+}
+function setupManagerSettings(){
+  const overlay = document.getElementById('managerSettingsOverlay');
+  const form = document.getElementById('managerSettingsForm');
+  const currentInput = document.getElementById('mgrCurrentPass');
+  const newInput = document.getElementById('mgrNewPass');
+  const confirmInput = document.getElementById('mgrConfirmPass');
+  const status = document.getElementById('managerSettingsStatus');
+  const saveBtn = document.getElementById('mgrSavePassBtn');
+  const resetBtn = document.getElementById('mgrResetDefaultPassBtn');
+  const copyHashBtn = document.getElementById('mgrCopyHashBtn');
+  const lockBtn = document.getElementById('mgrLockNowBtn');
+  const apiBtn = document.getElementById('mgrOpenApiBtn');
+  const menuBtn = document.getElementById('managerSettingsBtn');
+  if(!overlay || !form) return;
+  function close(){
+    overlay.classList.remove('show');
+    form.reset();
+    if(status){ status.textContent = ''; delete status.dataset.state; }
+    if(managerSettingsOpener && typeof managerSettingsOpener.focus === 'function'){
+      try{ managerSettingsOpener.focus(); }catch(e){}
+    }
+  }
+  function setStatus(message, state, field){
+    status.textContent = message;
+    if(state) status.dataset.state = state;
+    else delete status.dataset.state;
+    if(field) field.focus();
+  }
+  if(menuBtn) menuBtn.onclick = ()=>openManagerSettings(document.getElementById('topbarMoreBtn'));
+  document.getElementById('managerSettingsCancel').onclick = close;
+  overlay.addEventListener('click', e=>{ if(e.target === overlay) close(); });
+  overlay.addEventListener('keydown', e=>{ if(e.key === 'Escape'){ e.stopPropagation(); close(); } });
+  form.querySelectorAll('.mgr-pass-toggle').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const field = document.getElementById(btn.dataset.togglePass);
+      if(!field) return;
+      const showing = field.type === 'text';
+      field.type = showing ? 'password' : 'text';
+      btn.textContent = showing ? '👁' : '🙈';
+      field.focus();
+    });
+  });
+  if(lockBtn) lockBtn.onclick = ()=>{
+    close();
+    managerGateLock();
+  };
+  if(apiBtn) apiBtn.onclick = ()=>{
+    close();
+    openApiSettings();
+  };
+  if(copyHashBtn) copyHashBtn.onclick = ()=>{
+    const hash = managerGateActiveHash();
+    copyText(hash, copyHashBtn);
+  };
+  if(resetBtn) resetBtn.onclick = async ()=>{
+    const current = currentInput.value;
+    if(!current){ setStatus('กรุณาใส่รหัสผ่านปัจจุบันก่อนรีเซ็ตกลับเป็นรหัสเริ่มต้น', 'error', currentInput); return; }
+    resetBtn.disabled = true;
+    try{
+      const digest = await managerGateDigest(current);
+      if(digest !== managerGateActiveHash()){
+        setStatus('รหัสผ่านปัจจุบันไม่ถูกต้อง', 'error', currentInput);
+        currentInput.select();
+        return;
+      }
+      try{ localStorage.removeItem(MANAGER_GATE_CUSTOM_HASH_KEY); }catch(e){}
+      managerGateClearAllSessions();
+      managerGateSetUnlocked(true);
+      form.reset();
+      refreshManagerSettingsView();
+      setStatus('รีเซ็ตกลับเป็นรหัสผ่านเริ่มต้นของระบบเรียบร้อยแล้ว', 'ok');
+      showToast('รีเซ็ตรหัสผ่าน Manager กลับเป็นค่าเริ่มต้นแล้ว');
+    }catch(e){
+      setStatus('ไม่สามารถตรวจสอบรหัสผ่านได้ กรุณาลองใหม่', 'error');
+    }finally{
+      resetBtn.disabled = false;
+    }
+  };
+  form.onsubmit = async function(event){
+    event.preventDefault();
+    const current = currentInput.value;
+    const next = newInput.value;
+    const confirmVal = confirmInput.value;
+    if(!current){ setStatus('กรุณาใส่รหัสผ่านปัจจุบัน', 'error', currentInput); return; }
+    if(next.length < 6){ setStatus('รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร', 'error', newInput); return; }
+    if(next !== confirmVal){ setStatus('รหัสผ่านใหม่และการยืนยันไม่ตรงกัน', 'error', confirmInput); return; }
+    saveBtn.disabled = true;
+    setStatus('กำลังบันทึก…', '');
+    try{
+      const currentDigest = await managerGateDigest(current);
+      if(currentDigest !== managerGateActiveHash()){
+        setStatus('รหัสผ่านปัจจุบันไม่ถูกต้อง', 'error', currentInput);
+        currentInput.select();
+        return;
+      }
+      const nextDigest = await managerGateDigest(next);
+      if(nextDigest === currentDigest){
+        setStatus('รหัสผ่านใหม่ต้องแตกต่างจากรหัสผ่านปัจจุบัน', 'error', newInput);
+        return;
+      }
+      try{
+        if(nextDigest === MANAGER_GATE_DEFAULT_HASH){
+          localStorage.removeItem(MANAGER_GATE_CUSTOM_HASH_KEY);
+        } else {
+          localStorage.setItem(MANAGER_GATE_CUSTOM_HASH_KEY, nextDigest);
+        }
+      }catch(storageErr){
+        setStatus('บันทึกไม่ได้ เบราว์เซอร์ปิดกั้นพื้นที่จัดเก็บข้อมูล (localStorage)', 'error');
+        return;
+      }
+      managerGateClearAllSessions();
+      managerGateSetUnlocked(true);
+      form.reset();
+      refreshManagerSettingsView();
+      setStatus('บันทึกรหัสผ่าน Manager ใหม่เรียบร้อยแล้ว (มีผลทันทีบนเบราว์เซอร์นี้)', 'ok');
+      showToast('เปลี่ยนรหัสผ่าน Manager เรียบร้อยแล้ว');
+    }catch(e){
+      setStatus((!window.crypto || !window.crypto.subtle) ? 'เบราว์เซอร์ไม่รองรับการสร้าง Hash ในโหมดนี้ กรุณาเปิดผ่าน HTTPS' : 'ไม่สามารถบันทึกรหัสผ่านได้ กรุณาลองใหม่', 'error');
+    }finally{
+      saveBtn.disabled = false;
+    }
+  };
+}
 /* ===== wire up ===== */
 function setupGlobalEvents(){
 setupApiSettings();
+setupManagerSettings();
 document.getElementById('addBtn').onclick = openAdd;
 document.getElementById('addTabBtn').onclick = ()=>openCatModal(null);
 document.getElementById('cancelBtn').onclick = closeModal;
@@ -2568,7 +2908,7 @@ CATS = JSON.parse(JSON.stringify(DEFAULT_PAYLOAD.categories));
 DATA = JSON.parse(JSON.stringify(DEFAULT_PAYLOAD.items));
 LAYOUT = JSON.parse(JSON.stringify(DEFAULT_PAYLOAD.layout || {}));
 saveAll();
-activeCategory = CATS[0].id;
+activeCategory = getDefaultPublicCategoryId();
 reorderMode = false;
 document.getElementById('ask').value = '';
 render();
