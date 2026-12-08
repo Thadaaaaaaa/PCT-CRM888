@@ -16,7 +16,8 @@ assert(ctx.groupCopyText(group,[address]).includes(address.desc),'Description-on
 assert.equal(ctx.groupCopyText(group,[{title:'Text only',url:''}]),'Monthly stock\n\nText only');
 assert.equal(ctx.groupCopyText(group,[{title:'Unsafe',url:'javascript:alert(1)'},{title:'Credentials',url:'https://name:secret@example.com'}]),'');
 assert.deepEqual(items.map(item=>item.id),['old','new','other'],'Sorting must not mutate source records');
+assert(code.includes('color:\'#ff66b2\',name:\'สีชมพู\',description:\'บริการล้างแอร์\''),'Pink aircon cleaning status present');
 assert(code.includes('color:\'#000000\',name:\'สีดำ\',description:\'ห้ามใส่เคส\''));
 assert(code.includes('searchIndex=links.map('),'Group search precomputes its index once');
-assert(code.includes('tools.textContent=\'◩ เครื่องมือ\''));
+assert(code.includes('pct-capacity-bar') && code.includes('เปิดหน้า Capacity ↗') && code.includes('หมายเหตุสี'),'Compact Capacity bar with sheet link and color legend');
 console.log('PASS: indexed group membership, latest-month ordering, copy formats, unsafe-link exclusions, source preservation and six-color legend.');

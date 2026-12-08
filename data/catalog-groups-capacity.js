@@ -13,6 +13,7 @@
    {color:'#9900ff',name:'สีม่วง',description:'เลื่อนวันได้ ต้องการเร็วกว่าวันที่ลงได้'},
    {color:'#1c4587',name:'สีน้ำเงินเข้ม',description:'งานซ่อมนอกระบบ Problem case'},
    {color:'#ff9900',name:'สีส้ม',description:'KOL/Xiaomi order'},
+   {color:'#ff66b2',name:'สีชมพู',description:'บริการล้างแอร์'},
    {color:'#000000',name:'สีดำ',description:'ห้ามใส่เคส'}
  ];
  function linkUrl(value){try{const url=new URL(String(value).trim());return /^https?:$/.test(url.protocol)&&!url.username&&!url.password?url.href:'';}catch(error){return '';}}
@@ -167,7 +168,6 @@
    const main=document.getElementById('main'),cat=CATS.find(c=>c.id===activeCategory);
    if(!main||!cat||reorderMode||(document.getElementById('ask').value||'').trim()||(isManagerCategory(cat.id)&&!managerGateIsOpen()))return;
    const banner=main.querySelector('.page-banner');if(!banner)return;
-   const button=document.createElement('button');button.type='button';button.className='btn secondary';button.textContent='📁 สร้างกลุ่ม';button.onclick=()=>editTopicGroup(cat.id);banner.querySelector('.right-actions').prepend(button);
    const groups=CATALOG_GROUPS.filter(g=>g.category===cat.id),cardNodes=[...main.querySelectorAll('.row-flex > .card[data-id]')],itemIndex=new Map(DATA.map(item=>[item.id,item]));
    groups.forEach(group=>{
      const nodes=cardNodes.filter(card=>group.memberIds.includes(card.dataset.id));
@@ -212,35 +212,18 @@
  }
  function installCapacity(){
    const main=document.getElementById('main');if(!main)return;
-   capacityHost=document.createElement('section');capacityHost.className='pct-capacity-host';capacityHost.hidden=true;
-   capacityHost.innerHTML='<details class="pct-capacity"><summary><span class="pct-cap-icon">▦</span><span class="pct-cap-title"><strong>Capacity <span class="pct-cap-badge">LIVE</span></strong><small>ตารางรถและทีมติดตั้ง · Google Sheet</small></span><span class="pct-cap-header-actions"><a class="pct-cap-open-sheet" data-cap-open target="_blank" rel="noopener noreferrer">เปิด Google Sheet ↗</a><span class="pct-cap-chevron"><span data-cap-toggle-label>แสดงตาราง</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 7 5 5 5-5"/></svg></span></span></summary><div class="pct-cap-body"><div class="cg-toolbar"><button class="cg-btn" type="button" data-cap-refresh>↻ โหลดตารางใหม่</button><button class="cg-btn cg-primary" type="button" data-cap-copy>คัดลอก Template เคส</button><label class="pct-cap-zoom">มุมมอง <select data-cap-zoom aria-label="ขนาดมุมมอง Capacity"><option value="0.5">50%</option><option value="0.65">65%</option><option value="0.75">75%</option><option value="1">100%</option></select></label></div><div class="pct-cap-frame" data-cap-frame style="--cap-scale:.5;--cap-size:200%"></div><p class="cg-muted">เริ่มต้นที่ 50% เพื่อเห็นทะเบียนรถได้มากขึ้น · เลื่อนตารางแนวนอนเพื่อดูรถที่อยู่ด้านขวา · แก้ไข Template ได้ในเคสด้านล่าง</p><details class="pct-cap-settings"><summary>เปลี่ยนลิงก์แท็บ Capacity</summary><form><label>ลิงก์ Google Sheet พร้อม gid ของแท็บ<input type="url" data-cap-url required></label><button class="cg-btn" type="submit">บันทึกลิงก์</button><p class="cg-message" role="alert"></p></form></details></div></details>';
-   main.before(capacityHost);const details=capacityHost.querySelector('.pct-capacity');
-   const toolbar=capacityHost.querySelector('.cg-toolbar'),zoom=capacityHost.querySelector('.pct-cap-zoom');
-   const legend=document.createElement('button');legend.type='button';legend.className='cg-btn pct-cap-legend-button';legend.setAttribute('aria-haspopup','dialog');legend.innerHTML='<span class="pct-cap-legend-dots" aria-hidden="true">'+CAPACITY_STATUSES.map(status=>'<i style="background:'+status.color+'"></i>').join('')+'</span> หมายเหตุสี';legend.onclick=openCapacityLegend;toolbar.insertBefore(legend,zoom);
-   const tools=document.createElement('button');tools.type='button';tools.className='cg-btn';tools.dataset.capTools='';tools.setAttribute('aria-pressed','false');tools.textContent='◩ เครื่องมือ';toolbar.insertBefore(tools,zoom);
-   const toolsHelp=document.createElement('p');toolsHelp.className='pct-cap-tools-help';toolsHelp.hidden=true;toolsHelp.setAttribute('role','status');toolsHelp.textContent='เลือกเซลล์ในตาราง แล้วกด “สีพื้นหลัง / Fill color” (ถังสี) ในแถบ Google Sheets เพื่อบันทึกสีลงชีตจริง · แนะนำซูม 75–100% ขณะปรับสี · ต้องลงชื่อเข้าใช้บัญชีที่มีสิทธิ์แก้ไข หากเครื่องมือไม่แสดงให้กด “เปิดชีตเต็ม”';toolbar.after(toolsHelp);
-   tools.onclick=()=>{capacityTools=!capacityTools;tools.setAttribute('aria-pressed',String(capacityTools));tools.textContent='◩ เครื่องมือ';toolsHelp.hidden=!capacityTools;lockCapacityScroll(false);loadCapacity(true);};
-   const summary=details.querySelector('summary'),body=capacityHost.querySelector('.pct-cap-body');
-   body.id='pct-capacity-body';summary.setAttribute('aria-controls',body.id);summary.setAttribute('aria-expanded','false');
-   capacityHost.querySelector('.pct-cap-icon').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4m8-4v4M3 10h18M10 21H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M7 14h3m-3 3h2"/><circle cx="17" cy="17" r="5"/><path d="M17 14v3l2 1"/></svg>';
-   const toggle=capacityHost.querySelector('.pct-cap-chevron');
-   installCapacityScroll(capacityHost.querySelector('[data-cap-frame]'));
+   capacityHost=document.createElement('section');capacityHost.className='pct-capacity-bar';capacityHost.hidden=true;
+   capacityHost.innerHTML='<div class="pct-capacity-bar-info"><div class="pct-capacity-bar-icon" aria-hidden="true">📅</div><div class="pct-capacity-bar-text"><strong>Capacity · ตารางรถและทีมติดตั้ง</strong><small>เปิดดูตาราง Capacity แบบเต็มหน้าจอบน Google Sheets</small></div></div><div class="pct-capacity-bar-actions"><button class="cg-btn pct-cap-legend-button" type="button" data-cap-legend aria-haspopup="dialog"><span class="pct-cap-legend-dots" aria-hidden="true">'+CAPACITY_STATUSES.map(status=>'<i style="background:'+status.color+'"></i>').join('')+'</span> หมายเหตุสี</button><a class="pct-cap-open-btn" data-cap-open target="_blank" rel="noopener noreferrer">📅 เปิดหน้า Capacity ↗</a></div>';
+   main.before(capacityHost);
+   const legendBtn=capacityHost.querySelector('[data-cap-legend]');
+   if(legendBtn)legendBtn.onclick=openCapacityLegend;
    const openLink=capacityHost.querySelector('[data-cap-open]');
    const syncOpenLink=()=>{const url=getCapacityUrl();if(url){openLink.href=url;openLink.removeAttribute('aria-disabled');openLink.removeAttribute('tabindex');openLink.title='เปิด Google Sheet Capacity ที่กำลังใช้งาน';}else{openLink.removeAttribute('href');openLink.setAttribute('aria-disabled','true');openLink.tabIndex=-1;openLink.title='ยังไม่ได้ตั้งค่าชีต — ผู้ดูแลเพิ่มลิงก์ได้ใน Settings';}};
-   [openLink].forEach(link=>{
-     link.addEventListener('click',event=>{event.stopPropagation();syncOpenLink();if(!link.href){event.preventDefault();showToast('ยังไม่ได้ตั้งค่าชีต กรุณาให้ผู้ดูแลเพิ่มลิงก์ใน Settings');}});
-     link.addEventListener('keydown',event=>{if(event.key==='Enter')event.stopPropagation();if(event.key===' '){event.preventDefault();event.stopPropagation();if(link.href)link.click();}});
-   });
+   openLink.addEventListener('click',event=>{syncOpenLink();if(!openLink.href){event.preventDefault();showToast('ยังไม่ได้ตั้งค่าชีต กรุณาให้ผู้ดูแลเพิ่มลิงก์ใน Settings');}});
    syncOpenLink();
-   capacityHost.querySelector('[data-cap-url]').value=getCapacityUrl();
-   details.addEventListener('toggle',()=>{summary.setAttribute('aria-expanded',String(details.open));toggle.querySelector('[data-cap-toggle-label]').textContent=details.open?'ซ่อนตาราง':'แสดงตาราง';if(details.open)loadCapacity(false);else lockCapacityScroll(false);});
-   capacityHost.querySelector('[data-cap-refresh]').onclick=()=>loadCapacity(true);
-   capacityHost.querySelector('[data-cap-copy]').onclick=event=>copyText(crmBuildColumnO(crmDraft),event.currentTarget);
-   capacityHost.querySelector('[data-cap-zoom]').onchange=event=>{const scale=Number(event.target.value);if(![.5,.65,.75,1].includes(scale))return;const area=capacityHost.querySelector('[data-cap-frame]');area.style.setProperty('--cap-scale',scale);area.style.setProperty('--cap-size',(100/scale)+'%');};
-   capacityHost.querySelector('form').onsubmit=event=>{event.preventDefault();const url=sheetUrl(capacityHost.querySelector('[data-cap-url]').value);const message=capacityHost.querySelector('.cg-message');if(!url){message.textContent='กรุณาใช้ลิงก์ https://docs.google.com/spreadsheets/d/…/edit พร้อม gid ที่เป็นตัวเลข';return;}try{localStorage.setItem(CAPACITY_KEY,url);}catch(error){message.textContent='บันทึกไม่ได้ เบราว์เซอร์ปิดการจัดเก็บข้อมูล';return;}message.textContent='บันทึกลิงก์แล้ว';syncOpenLink();capacityHost.querySelector('[data-cap-url]').value=url;loadCapacity(true);};
-   window.addEventListener('storage',event=>{if(event.key===CAPACITY_KEY){syncOpenLink();capacityHost.querySelector('[data-cap-url]').value=getCapacityUrl();if(details.open)loadCapacity(true);}});
+   window.addEventListener('storage',event=>{if(event.key===CAPACITY_KEY)syncOpenLink();});
  }
- function syncCapacity(){if(capacityHost){capacityHost.hidden=activeCategory!=='cust'||!!(document.getElementById('ask').value||'').trim()||!document.querySelector('#main .crm-panel');if(capacityHost.hidden)lockCapacityScroll(false);}}
+ function syncCapacity(){if(capacityHost){capacityHost.hidden=activeCategory!=='cust'||!!(document.getElementById('ask').value||'').trim()||!document.querySelector('#main .crm-panel');}}
  function afterRender(){decorateGroups();syncCapacity();}
  seed();installCapacity();
  const baseRender=window.render;window.render=function(){const result=baseRender.apply(this,arguments);afterRender();return result;};
