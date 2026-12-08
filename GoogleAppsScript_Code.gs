@@ -10,8 +10,10 @@ const CONFIG = Object.freeze({
     REPORT: 'Report',
     ORDERS: 'Orders',
     PROBLEMS: 'Problem case',
-    AC: 'AC service'
+    AC: 'AC service',
+    HUB_CONFIG: 'HubConfig'
   }),
+  DEFAULT_MANAGER_HASH: '3592d2422e4807818968205bafcd5e69049a6bb15973f6a3da6491d8dc316412',
   ORDER_COLUMNS: 20,
   ORDER_ROW_HEIGHT: 48,
   ORDER_DATE_FORMAT: 'dd/MM/yyyy',
@@ -185,6 +187,9 @@ function doGet(e) {
   if (action === 'getCRMOrderBySO') {
     return jsonOutput_({ ok: true, dashboardApi: true, data: getCRMOrderBySO_(e.parameter.so) });
   }
+  if (action === 'getHubConfig') {
+    return jsonOutput_(getHubConfig_());
+  }
   return HtmlService.createTemplateFromFile('Index')
     .evaluate()
     .setTitle('PCT × Xiaomi Order Operations')
@@ -216,6 +221,9 @@ function doPost(e) {
         { ok: true, dashboardApi: true },
         addACServiceBySO(payload.so)
       ));
+    }
+    if (payload.action === 'saveHubConfig') {
+      return jsonOutput_(saveHubConfig_(payload));
     }
     const result = saveCRMOrderFromWebhook_(payload);
     return jsonOutput_(Object.assign({ ok: true }, result));
@@ -1319,4 +1327,146 @@ function clean_(value) {
 
 function normalize_(value) {
   return clean_(value).toLowerCase().replace(/\s+/g, ' ');
+}
+
+/**
+ * HubConfig Online Sync (Manager single-source-of-truth for catalog & Manager password hash)
+ */
+function getOrCreateHubConfigSheet_() {
+  const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  let sheet = ss.getSheetByName(CONFIG.SHEETS.HUB_CONFIG);
+  if (!sheet) {
+    sheet = ss.insertSheet(CONFIG.SHEETS.HUB_CONFIG);
+    sheet.getRange(1, 1, 1, 3).setValues([['Key', 'Value', 'UpdatedAt']]);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function readHubConfigMap_() {
+  const sheet = getOrCreateHubConfigSheet_();
+  const lastRow = sheet.getLastRow();
+  const map = {};
+  if (lastRow < 2) return map;
+  const rows = sheet.getRange(2, 1, lastRow - 1, 3).getValues();
+  rows.forEach(function (row) {
+    const key = clean_(row[0]);
+    if (key) map[key] = { value: row[1] == null ? '' : String(row[1]), updatedAt: Number(row[2]) || 0 };
+  });
+  return map;
+}
+
+function writeHubConfigMap_(map) {
+  const sheet = getOrCreateHubConfigSheet_();
+  const entries = Object.keys(map).sort().map(function (key) {
+    return [key, String(map[key].value || ''), Number(map[key].updatedAt) || Date.now()];
+  });
+  sheet.clearContents();
+  sheet.getRange(1, 1, 1, 3).setValues([['Key', 'Value', 'UpdatedAt']]);
+  if (entries.length) {
+    sheet.getRange(2, 1, entries.length, 3).setValues(entries);
+  }
+}
+
+function getHubConfig_() {
+  const cache = CacheService.getScriptCache();
+  const cached = cache.get('pct_hub_config_v1');
+  if (cached) {
+    try {
+      return JSON.parse(cached);
+    } catch (e) {}
+  }
+  const map = readHubConfigMap_();
+  const storedHash = map.managerHash && /^[0-9a-f]{64}$/i.test(clean_(map.managerHash.value))
+    ? clean_(map.managerHash.value).toLowerCase()
+    : CONFIG.DEFAULT_MANAGER_HASH;
+  let catalog = null;
+  let updatedAt = map.managerHash ? map.managerHash.updatedAt : 0;
+  let version = 4;
+  if (map.catalogMeta && map.catalogMeta.value) {
+    try {
+      const meta = JSON.parse(map.catalogMeta.value);
+      const count = Number(meta.chunkCount) || 0;
+      let raw = '';
+      for (let i = 0; i < count; i++) {
+        raw += map['catalog_' + i] ? map['catalog_' + i].value : '';
+      }
+      if (raw) {
+        catalog = JSON.parse(raw);
+        updatedAt = Math.max(updatedAt, Number(meta.updatedAt) || 0);
+        version = Number(meta.version) || 4;
+      }
+    } catch (e) {
+      catalog = null;
+    }
+  }
+  const result = {
+    ok: true,
+    hubConfigApi: true,
+    version: version,
+    updatedAt: updatedAt,
+    managerHash: storedHash,
+    catalog: catalog
+  };
+  try {
+    const serialized = JSON.stringify(result);
+    if (serialized.length < 95000) cache.put('pct_hub_config_v1', serialized, 60);
+  } catch (e) {}
+  return result;
+}
+
+function saveHubConfig_(payload) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const map = readHubConfigMap_();
+    const activeHash = map.managerHash && /^[0-9a-f]{64}$/i.test(clean_(map.managerHash.value))
+      ? clean_(map.managerHash.value).toLowerCase()
+      : CONFIG.DEFAULT_MANAGER_HASH;
+    const authHash = clean_(payload.authHash).toLowerCase();
+    if (!/^[0-9a-f]{64}$/.test(authHash) || authHash !== activeHash) {
+      return { ok: false, hubConfigApi: true, message: 'รหัสผ่าน Manager ไม่ถูกต้อง หรือสิทธิ์หมดอายุ' };
+    }
+    const now = Date.now();
+    if (payload.newManagerHash !== undefined) {
+      const nextHash = clean_(payload.newManagerHash).toLowerCase();
+      if (!/^[0-9a-f]{64}$/.test(nextHash)) {
+        return { ok: false, hubConfigApi: true, message: 'รูปแบบ Hash รหัสผ่านไม่ถูกต้อง' };
+      }
+      map.managerHash = { value: nextHash, updatedAt: now };
+    }
+    if (payload.catalog && typeof payload.catalog === 'object') {
+      const sanitizedCatalog = {
+        version: Number(payload.catalog.version) || 4,
+        exportedAt: now,
+        categories: Array.isArray(payload.catalog.categories) ? payload.catalog.categories : [],
+        items: Array.isArray(payload.catalog.items) ? payload.catalog.items : [],
+        layout: payload.catalog.layout && typeof payload.catalog.layout === 'object' ? payload.catalog.layout : {},
+        catalogGroups: Array.isArray(payload.catalog.catalogGroups) ? payload.catalog.catalogGroups : []
+      };
+      const serialized = JSON.stringify(sanitizedCatalog);
+      const chunkSize = 35000;
+      Object.keys(map).forEach(function (k) {
+        if (k.indexOf('catalog_') === 0) delete map[k];
+      });
+      const chunkCount = Math.ceil(serialized.length / chunkSize);
+      for (let i = 0; i < chunkCount; i++) {
+        map['catalog_' + i] = { value: serialized.slice(i * chunkSize, (i + 1) * chunkSize), updatedAt: now };
+      }
+      map.catalogMeta = {
+        value: JSON.stringify({ version: sanitizedCatalog.version, updatedAt: now, chunkCount: chunkCount }),
+        updatedAt: now
+      };
+    }
+    writeHubConfigMap_(map);
+    try { CacheService.getScriptCache().remove('pct_hub_config_v1'); } catch (e) {}
+    return {
+      ok: true,
+      hubConfigApi: true,
+      updatedAt: now,
+      managerHash: map.managerHash ? map.managerHash.value : activeHash
+    };
+  } finally {
+    lock.releaseLock();
+  }
 }

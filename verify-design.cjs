@@ -5,7 +5,9 @@ const html = fs.readFileSync(__dirname + '/index.html','utf8');
 assert(html.includes('id="pctOperationsConsoleDesign"'));
 assert(!/<script[^>]+src=["'][^"']*xlsx/i.test(html), 'Excel must not load during startup');
 assert(html.includes('await ensureExcelParser();'), 'Upload waits for parser');
-assert(html.includes('<h2>Operations Console</h2>'));
+assert(html.includes('id="pctModernSaaSStyles"'),'Modern Clean SaaS styles loaded');
+assert(html.includes('const LIVE_OPS_TABS = [') && html.includes("key: 'orders'") && html.includes("key: 'pending-fill'") && html.includes("key: 'pending'") && html.includes("key: 'problems'") && html.includes("key: 'ac'"),'Dashboard replaced with 5 standalone Live Operations menus');
+assert(html.includes('id="pctOnlineSyncPill"') && html.includes('id="pctManagerPublishBtn"'),'Online Sync pill and Manager Publish button exist');
 assert.equal((html.match(/<h4 class="crm-workspace-heading">/g)||[]).length,0);
 // Customer Workspace markup is frozen at the approved pre-design version.
 const crypto = require('node:crypto');

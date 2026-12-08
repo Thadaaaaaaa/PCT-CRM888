@@ -3,7 +3,7 @@ const context=vm.createContext({window:{}});vm.runInContext(fs.readFileSync(__di
 const data=context.window.PCT_LATEST_SITE_DATA;
 assert.deepEqual(Object.keys(data).sort(),['categories','catalogGroups','exportedAt','items','layout','version'].sort());
 assert.equal(data.items.length,57);assert.equal(data.categories.length,12);assert.equal(data.catalogGroups.length,5);
-assert.equal(data.exportedAt,1794561591446);
+assert.equal(data.exportedAt,1796617223634);
 const ids=new Set(data.items.map(item=>item.id));
 assert(!ids.has('item_g2f2zimm')&&!ids.has('item_9xx075sw'),'Retired shortcuts are excluded');
 assert.deepEqual(Array.from(data.catalogGroups,group=>group.memberIds.length),[3,5,3,4,3]);

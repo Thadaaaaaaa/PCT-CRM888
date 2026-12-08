@@ -840,6 +840,8 @@ body.pct-design-mode .card [data-card-action="delete"]:hover{color:#b91c1c;borde
     <header class="topbar">
       <button class="hamburger" id="hamburgerBtn">☰</button>
       <div class="breadcrumb" id="breadcrumb"></div>
+      <button class="pct-sync-pill" id="pctOnlineSyncPill" type="button" title="ซิงก์ข้อมูลล่าสุดจากระบบออนไลน์"><i class="pct-sync-dot"></i><span id="pctOnlineSyncText">Online Sync</span></button>
+      <button class="btn pct-publish-btn" id="pctManagerPublishBtn" type="button" style="display:none" title="เผยแพร่เมนู การ์ด และการจัดวางให้ทุกเครื่องเห็นตรงกัน">☁️ เผยแพร่ออนไลน์</button>
       <button class="btn" id="addBtn">+<span class="lbl"> เพิ่มหัวข้อ</span></button>
       <div class="topbar-tools" id="topbarTools">
         <button class="btn secondary topbar-more-btn" id="topbarMoreBtn" type="button" aria-expanded="false" aria-controls="topbarMenu" aria-label="ตั้งค่าระบบ" title="ตั้งค่าระบบ"><svg class="pct-settings-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M19.11,9.05 L19.51,10.32 L21.86,10.36 L21.86,13.64 L19.51,13.68 L19.11,14.95 L19.11,14.95 L18.50,16.13 L20.14,17.81 L17.81,20.14 L16.13,18.50 L14.95,19.11 L14.95,19.11 L13.68,19.51 L13.64,21.86 L10.36,21.86 L10.32,19.51 L9.05,19.11 L9.05,19.11 L7.87,18.50 L6.19,20.14 L3.86,17.81 L5.50,16.13 L4.89,14.95 L4.89,14.95 L4.49,13.68 L2.14,13.64 L2.14,10.36 L4.49,10.32 L4.89,9.05 L4.89,9.05 L5.50,7.87 L3.86,6.19 L6.19,3.86 L7.87,5.50 L9.05,4.89 L9.05,4.89 L10.32,4.49 L10.36,2.14 L13.64,2.14 L13.68,4.49 L14.95,4.89 L14.95,4.89 L16.13,5.50 L17.81,3.86 L20.14,6.19 L18.50,7.87 L19.11,9.05 Z"/><circle cx="12" cy="12" r="3.2"/></svg><span class="lbl"> ตั้งค่า</span></button>
@@ -1039,6 +1041,43 @@ body.pct-design-mode .card [data-card-action="delete"]:hover{color:#b91c1c;borde
 .mgr-footer-right{display:flex;gap:8px;margin-left:auto}
 @media(max-width:520px){#managerSettingsOverlay{padding:10px}#managerSettingsOverlay .modal{padding:16px}.mgr-footer{flex-direction:column;align-items:stretch}.mgr-footer-right{margin-left:0;display:grid;grid-template-columns:1fr 1fr}.mgr-footer .btn{min-height:42px}}
 </style>
+<style id="pctModernSaaSStyles">
+/* Modern Clean SaaS UI — scoped to non-Customer views so Customer & Service Templates stays untouched */
+.pct-sync-pill{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:11.5px;font-weight:700;cursor:pointer;transition:all .15s;white-space:nowrap}
+.pct-sync-pill:hover{border-color:#cbd5e1;color:var(--text);background:#f8fafc}
+.pct-sync-dot{width:7px;height:7px;border-radius:999px;background:#94a3b8;flex:none}
+.pct-sync-pill[data-state="online"] .pct-sync-dot{background:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.16)}
+.pct-sync-pill[data-state="online"]{color:#166534;border-color:#bbf7d0;background:#f0fdf4}
+.pct-sync-pill[data-state="syncing"] .pct-sync-dot{background:#f59e0b}
+.pct-sync-pill[data-state="demo"] .pct-sync-dot{background:#ff6900}
+.pct-sync-pill[data-state="demo"]{color:#9a3412;border-color:#fed7aa;background:#fff7ed}
+.pct-publish-btn{position:relative;background:linear-gradient(135deg,#ff6900,#ea580c);color:#fff;box-shadow:0 4px 12px rgba(234,88,12,.22);display:inline-flex;align-items:center;gap:6px}
+.pct-publish-btn:hover{background:linear-gradient(135deg,#ea580c,#c2410c);transform:translateY(-1px)}
+.pct-publish-btn.has-changes::after{content:'';position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:999px;background:#ef4444;border:2px solid #fff}
+body.pct-design-mode{--bg:#f8fafc;--panel:#ffffff;--panel2:#f1f5f9;--line:#e2e8f0;--text:#0f172a;--muted:#64748b;--muted2:#94a3b8}
+body.pct-design-mode .sidebar{background:#ffffff;border-right:1px solid #e2e8f0;padding:18px 12px}
+body.pct-design-mode .sidebar-brand{padding:4px 8px 16px;margin-bottom:12px;border-bottom:1px solid #f1f5f9}
+body.pct-design-mode .sidebar-brand .logo{background:linear-gradient(135deg,#ff6900,#ea580c);box-shadow:0 4px 12px rgba(255,105,0,.25);border-radius:11px}
+body.pct-design-mode .sidebar-section-label,body.pct-design-mode .pct-pinned-label{font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#94a3b8;padding:8px 10px 5px;margin:2px 0}
+body.pct-design-mode .pct-nav-divider{height:1px;background:#e2e8f0;margin:10px 8px 8px}
+body.pct-design-mode .navitem{padding:8.5px 10px;border-radius:10px;font-size:13px;font-weight:600;color:#475569;transition:background .14s,color .14s}
+body.pct-design-mode .navitem:hover{background:#f1f5f9;color:#0f172a}
+body.pct-design-mode .navitem.active{background:#fff7ed;color:#c2410c;font-weight:700}
+body.pct-design-mode .navitem.active::before{left:-4px;width:3.5px;background:#ff6900;border-radius:99px}
+body.pct-design-mode .navitem .cnt{background:#f1f5f9;color:#64748b;font-size:10.5px;padding:1px 7px}
+body.pct-design-mode .navitem.active .cnt{background:#ffedd5;color:#c2410c}
+body.pct-design-mode .navitem.pct-live-nav .cnt.has-alert{background:#fee2e2;color:#b91c1c}
+body.pct-design-mode .topbar{background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid #e2e8f0;padding:10px 24px}
+body.pct-design-mode .askbar{border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 1px 3px rgba(15,23,42,.04);padding:11px 16px}
+body.pct-design-mode .askbar:focus-within{border-color:#ff6900;box-shadow:0 0 0 3px rgba(255,105,0,.12)}
+body.pct-design-mode .page-banner{background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:18px 22px;box-shadow:0 1px 3px rgba(15,23,42,.04)}
+body.pct-design-mode .card{background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 1px 2px rgba(15,23,42,.03);transition:border-color .15s,box-shadow .15s,transform .15s}
+body.pct-design-mode .card:hover{border-color:#fdba74;box-shadow:0 8px 24px rgba(15,23,42,.06);transform:translateY(-1px)}
+body.pct-design-mode .pct-native-head{background:#ffffff!important;border:1px solid #e2e8f0!important;border-radius:16px!important;padding:18px 22px!important;box-shadow:0 1px 3px rgba(15,23,42,.04)!important;margin-bottom:16px!important}
+body.pct-design-mode .pct-native-panel{border:1px solid #e2e8f0!important;border-radius:16px!important;overflow:hidden;box-shadow:0 1px 3px rgba(15,23,42,.04)!important;background:#fff!important}
+body.pct-design-mode .pct-appointment-panel{border-radius:16px!important;margin-bottom:16px!important;box-shadow:0 1px 3px rgba(15,23,42,.04)!important}
+@media(max-width:760px){.pct-sync-pill span{display:none}.pct-publish-btn{padding:8px 11px;font-size:12px}}
+</style>
 <div class="overlay" id="managerSettingsOverlay">
   <form class="modal" id="managerSettingsForm" role="dialog" aria-modal="true" aria-labelledby="managerSettingsTitle">
     <h3 id="managerSettingsTitle">🔐 การตั้งค่า Manager</h3>
@@ -1204,8 +1243,180 @@ function managerGateLock(silent){
     activeCategory = getDefaultPublicCategoryId();
     reorderMode = false;
   }
+  if(typeof pctRefreshOnlineSyncUI === 'function') pctRefreshOnlineSyncUI();
   render();
   if(!silent) showToast('ล็อกหมวด Manager แล้ว');
+}
+const PCT_HUB_SYNC_META_KEY = 'pct_hub_sync_meta_v1';
+let pctSuppressManagerDirty = false;
+let pctOnlineSyncState = { status: 'idle', updatedAt: 0, onlineSupported: null, dirty: false };
+function pctReadHubSyncMeta(){
+  try{
+    const parsed = JSON.parse(localStorage.getItem(PCT_HUB_SYNC_META_KEY) || 'null');
+    return parsed && typeof parsed === 'object' ? parsed : { lastSyncedAt: 0, lastPublishedAt: 0 };
+  }catch(e){ return { lastSyncedAt: 0, lastPublishedAt: 0 }; }
+}
+function pctWriteHubSyncMeta(meta){
+  try{ localStorage.setItem(PCT_HUB_SYNC_META_KEY, JSON.stringify(meta)); }catch(e){}
+}
+function pctBuildPublishedCatalogSnapshot(){
+  return {
+    version: 4,
+    exportedAt: Date.now(),
+    categories: sanitizeCategories(CATS),
+    items: sanitizeCatalogItems(DATA).map(({id,category,title,desc,url,color,bgColor,linkMonth})=>({
+      id,category,title,desc:desc||'',url:url||'',color:color||null,bgColor:bgColor||null,...(linkMonth?{linkMonth}:{})
+    })),
+    layout: JSON.parse(JSON.stringify(LAYOUT || {})),
+    catalogGroups: sanitizeCatalogGroups(CATALOG_GROUPS)
+  };
+}
+function pctRefreshOnlineSyncUI(){
+  if(typeof document === 'undefined') return;
+  const pill = document.getElementById('pctOnlineSyncPill');
+  const txt = document.getElementById('pctOnlineSyncText');
+  const pubBtn = document.getElementById('pctManagerPublishBtn');
+  if(pill && txt){
+    if(pctOnlineSyncState.status === 'syncing'){
+      pill.dataset.state = 'syncing';
+      txt.textContent = 'กำลังซิงก์…';
+    } else if(pctOnlineSyncState.onlineSupported === true){
+      pill.dataset.state = 'online';
+      const ts = pctOnlineSyncState.updatedAt ? new Date(pctOnlineSyncState.updatedAt).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}) : '';
+      txt.textContent = ts ? ('Online · ' + ts) : 'Online Sync';
+    } else if(pctOnlineSyncState.onlineSupported === false){
+      pill.dataset.state = 'demo';
+      txt.textContent = 'Demo Mode';
+      pill.title = 'กำลังรันโหมด Demo — Deploy GoogleAppsScript_Code.gs เวอร์ชันใหม่เพื่อเปิด Online Sync ทุกเครื่อง';
+    } else {
+      delete pill.dataset.state;
+      txt.textContent = 'Online Sync';
+    }
+  }
+  if(pubBtn){
+    const unlocked = managerGateIsOpen();
+    pubBtn.style.display = unlocked ? 'inline-flex' : 'none';
+    pubBtn.classList.toggle('has-changes', unlocked && pctOnlineSyncState.dirty);
+  }
+}
+function pctMarkManagerDirty(){
+  if(!pctSuppressManagerDirty && managerGateIsOpen()){
+    pctOnlineSyncState.dirty = true;
+    pctRefreshOnlineSyncUI();
+  }
+}
+async function pctSyncHubConfigFromOnline(manual){
+  const urlBase = pctGetSheetUrl();
+  if(!pctValidSheetUrl(urlBase)) return false;
+  pctOnlineSyncState.status = 'syncing';
+  pctRefreshOnlineSyncUI();
+  try{
+    const url = new URL(urlBase);
+    url.hash = '';
+    url.searchParams.set('action','getHubConfig');
+    url.searchParams.set('_',String(Date.now()));
+    const response = await pctSheetFetch(url.toString(),{method:'GET',cache:'no-store'});
+    let payload = null;
+    try{ payload = await response.json(); }catch(e){ payload = null; }
+    if(!response.ok || !payload || payload.ok !== true || payload.hubConfigApi !== true){
+      pctOnlineSyncState.onlineSupported = false;
+      pctOnlineSyncState.status = 'demo';
+      pctRefreshOnlineSyncUI();
+      if(manual) showToast('โหมด Demo: ยังไม่ได้ Deploy Apps Script เวอร์ชัน HubConfig ออนไลน์');
+      return false;
+    }
+    pctOnlineSyncState.onlineSupported = true;
+    pctOnlineSyncState.status = 'online';
+    pctOnlineSyncState.updatedAt = Number(payload.updatedAt) || Date.now();
+    // Sync Manager password hash across all devices
+    if(payload.managerHash && /^[0-9a-f]{64}$/i.test(payload.managerHash)){
+      const remoteHash = payload.managerHash.toLowerCase();
+      try{
+        if(remoteHash === MANAGER_GATE_DEFAULT_HASH) localStorage.removeItem(MANAGER_GATE_CUSTOM_HASH_KEY);
+        else localStorage.setItem(MANAGER_GATE_CUSTOM_HASH_KEY, remoteHash);
+      }catch(e){}
+    }
+    const meta = pctReadHubSyncMeta();
+    const remoteUpdatedAt = Number(payload.updatedAt) || 0;
+    const shouldApplyCatalog = Boolean(
+      payload.catalog &&
+      Array.isArray(payload.catalog.categories) &&
+      payload.catalog.categories.length &&
+      (manual || (remoteUpdatedAt > (meta.lastSyncedAt || 0) && remoteUpdatedAt > LATEST_DATA_EXPORT))
+    );
+    if(shouldApplyCatalog){
+      CATS = sanitizeCategories(payload.catalog.categories);
+      DATA = sanitizeCatalogItems(payload.catalog.items || []);
+      LAYOUT = JSON.parse(JSON.stringify(payload.catalog.layout || {}));
+      CATALOG_GROUPS = sanitizeCatalogGroups(payload.catalog.catalogGroups || []);
+      pctWriteHubSyncMeta({ ...meta, lastSyncedAt: remoteUpdatedAt || Date.now() });
+      pctSuppressManagerDirty = true;
+      try{ saveAll(); }finally{ pctSuppressManagerDirty = false; }
+      render();
+      showToast('อัปเดตเมนูและการ์ดล่าสุดจาก Manager ออนไลน์แล้ว');
+    } else if(manual){
+      showToast('ข้อมูลเป็นเวอร์ชันล่าสุดตรงกับระบบออนไลน์แล้ว');
+    }
+    pctRefreshOnlineSyncUI();
+    return true;
+  }catch(err){
+    if(pctOnlineSyncState.onlineSupported !== true){
+      pctOnlineSyncState.onlineSupported = false;
+      pctOnlineSyncState.status = 'demo';
+    } else {
+      pctOnlineSyncState.status = 'idle';
+    }
+    pctRefreshOnlineSyncUI();
+    if(manual) showToast('โหมด Demo: ยังไม่ได้ Deploy GoogleAppsScript_Code.gs เวอร์ชัน HubConfig ออนไลน์');
+    return false;
+  }
+}
+async function pctPublishHubConfigOnline(options){
+  options = options || {};
+  if(!managerGateIsOpen()){
+    const unlocked = await openManagerGate();
+    if(!unlocked) return { ok: false, cancelled: true };
+  }
+  const pubBtn = document.getElementById('pctManagerPublishBtn');
+  if(pubBtn){ pubBtn.disabled = true; pubBtn.textContent = '⏳ กำลังเผยแพร่…'; }
+  try{
+    const body = {
+      action: 'saveHubConfig',
+      authHash: options.authHash || managerGateActiveHash()
+    };
+    if(options.includeCatalog !== false) body.catalog = pctBuildPublishedCatalogSnapshot();
+    if(options.newManagerHash) body.newManagerHash = options.newManagerHash;
+    const response = await pctSheetFetch(pctGetSheetUrl(),{
+      method:'POST',
+      body: JSON.stringify(body)
+    });
+    let payload = null;
+    try{ payload = await response.json(); }catch(e){ payload = null; }
+    if(!response.ok || !payload || payload.hubConfigApi !== true){
+      pctOnlineSyncState.onlineSupported = false;
+      pctRefreshOnlineSyncUI();
+      if(!options.silentDemo) showToast('บันทึกในเครื่องแล้ว (รอ Deploy GoogleAppsScript_Code.gs เพื่อเผยแพร่ออนไลน์ทุกเครื่อง)');
+      return { ok: false, demoOnly: true };
+    }
+    if(payload.ok !== true){
+      if(!options.silentDemo) showToast(payload.message || 'เผยแพร่ออนไลน์ไม่สำเร็จ');
+      return { ok: false, message: payload.message };
+    }
+    const ts = Number(payload.updatedAt) || Date.now();
+    pctOnlineSyncState.onlineSupported = true;
+    pctOnlineSyncState.status = 'online';
+    pctOnlineSyncState.updatedAt = ts;
+    pctOnlineSyncState.dirty = false;
+    pctWriteHubSyncMeta({ lastSyncedAt: ts, lastPublishedAt: ts });
+    pctRefreshOnlineSyncUI();
+    if(!options.silentSuccess) showToast('☁️ เผยแพร่ออนไลน์สำเร็จ — ทุกเครื่องจะอัปเดตตามอัตโนมัติ');
+    return { ok: true, updatedAt: ts };
+  }catch(err){
+    if(!options.silentDemo) showToast('เชื่อมต่อออนไลน์ไม่สำเร็จ ข้อมูลยังบันทึกอยู่ในเครื่องนี้');
+    return { ok: false, error: err };
+  }finally{
+    if(pubBtn){ pubBtn.disabled = false; pubBtn.textContent = '☁️ เผยแพร่ออนไลน์'; }
+  }
 }
 let managerGatePendingCategory = null;
 let editingId = null;
@@ -1509,6 +1720,7 @@ CASES = sanitizeCases(CASES);
 CATALOG_GROUPS = sanitizeCatalogGroups(CATALOG_GROUPS);
 Object.values(LAYOUT).forEach(rows=>{if(Array.isArray(rows))rows.forEach(row=>{if(Array.isArray(row.ids))row.ids=row.ids.filter(id=>!RETIRED_CATALOG_ITEM_IDS.has(id));});});
 localStorage.setItem(LS_KEY, JSON.stringify({seedVersion:LATEST_SETTINGS_SEED.version, dataExportedAt:LATEST_DATA_EXPORT, categories:CATS, items:DATA, layout:LAYOUT, catalogGroups:CATALOG_GROUPS, cases:CASES, sheetConfig:SHEET_CONFIG, dailyReports:DAILY_REPORTS}));
+if(typeof pctMarkManagerDirty === 'function') pctMarkManagerDirty();
 }catch(e){
 showToast('บันทึกไม่สำเร็จ — พื้นที่จัดเก็บอาจเต็มหรือถูกบล็อกโดยเบราว์เซอร์');
 }
@@ -1684,6 +1896,7 @@ try{
 const digest = await managerGateDigest(value);
 if(digest!==managerGateActiveHash()){ error.textContent='รหัสผ่านไม่ถูกต้อง'; input.select(); return; }
 managerGateSetUnlocked(true);
+if(typeof pctRefreshOnlineSyncUI === 'function') pctRefreshOnlineSyncUI();
 close(true);
 const pending = managerGatePendingCategory; managerGatePendingCategory=null;
 if(pending) { activeCategory=pending; reorderMode=false; document.getElementById('ask').value=''; closeSidebarMobile(); render(); }
@@ -2804,8 +3017,14 @@ function setupManagerSettings(){
       managerGateSetUnlocked(true);
       form.reset();
       refreshManagerSettingsView();
-      setStatus('บันทึกรหัสผ่าน Manager ใหม่เรียบร้อยแล้ว (มีผลทันทีบนเบราว์เซอร์นี้)', 'ok');
-      showToast('เปลี่ยนรหัสผ่าน Manager เรียบร้อยแล้ว');
+      const onlineRes = await pctPublishHubConfigOnline({ authHash: currentDigest, newManagerHash: nextDigest, includeCatalog: false, silentDemo: true, silentSuccess: true });
+      if(onlineRes && onlineRes.ok){
+        setStatus('บันทึกรหัสผ่านใหม่และซิงก์ออนไลน์ไปยังทุกเครื่องเรียบร้อยแล้ว', 'ok');
+        showToast('เปลี่ยนรหัสผ่าน Manager ออนไลน์ทุกเครื่องแล้ว');
+      } else {
+        setStatus('บันทึกรหัสผ่าน Manager ใหม่เรียบร้อยแล้ว (มีผลทันทีบนเบราว์เซอร์นี้)', 'ok');
+        showToast('เปลี่ยนรหัสผ่าน Manager เรียบร้อยแล้ว');
+      }
     }catch(e){
       setStatus((!window.crypto || !window.crypto.subtle) ? 'เบราว์เซอร์ไม่รองรับการสร้าง Hash ในโหมดนี้ กรุณาเปิดผ่าน HTTPS' : 'ไม่สามารถบันทึกรหัสผ่านได้ กรุณาลองใหม่', 'error');
     }finally{
@@ -2817,6 +3036,12 @@ function setupManagerSettings(){
 function setupGlobalEvents(){
 setupApiSettings();
 setupManagerSettings();
+const syncPill = document.getElementById('pctOnlineSyncPill');
+if(syncPill) syncPill.onclick = ()=>pctSyncHubConfigFromOnline(true);
+const pubBtn = document.getElementById('pctManagerPublishBtn');
+if(pubBtn) pubBtn.onclick = ()=>pctPublishHubConfigOnline({ includeCatalog: true });
+pctRefreshOnlineSyncUI();
+setTimeout(()=>pctSyncHubConfigFromOnline(false), 350);
 document.getElementById('addBtn').onclick = openAdd;
 document.getElementById('addTabBtn').onclick = ()=>openCatModal(null);
 document.getElementById('cancelBtn').onclick = closeModal;
@@ -5280,8 +5505,19 @@ mnavSync();</script>
     if (search) search.style.display = hideStandardActions ? 'none' : '';
   }
 
-  function openDashboard() {
+  const LIVE_OPS_TABS = [
+    { key: 'orders', label: 'Orders', icon: '📦', desc: 'ตรวจสอบรายการงาน Orders รายวัน ค้นหา กรอง และแก้ไขเคส' },
+    { key: 'pending-fill', label: 'Fill on File', icon: '📝', badgeId: 'pctNavBadgePendingFill', desc: 'รายการงานที่รอกรอกข้อมูลลงไฟล์ (Fill on File = No)' },
+    { key: 'pending', label: 'Pending Case', icon: '⏳', badgeId: 'pctNavBadgePending', desc: 'ติดตามเคสงานค้างและงานที่ยังไม่ได้ยืนยันวันติดตั้ง' },
+    { key: 'problems', label: 'Problem Case', icon: '⚠️', desc: 'ตรวจสอบและบันทึกเคสปัญหาหน้างาน' },
+    { key: 'ac', label: 'AC Service', icon: '❄️', desc: 'รายการและเพิ่มงานล้างแอร์ (AC Service)' }
+  ];
+
+  function openDashboard(tabKey) {
+    const targetTab = LIVE_OPS_TABS.some(function (t) { return t.key === tabKey; }) ? tabKey : 'orders';
     dashboardActive = true;
+    dashboardState.tab = targetTab;
+    const meta = LIVE_OPS_TABS.find(function (t) { return t.key === targetTab; }) || LIVE_OPS_TABS[0];
     const ask = document.getElementById('ask');
     if (ask) ask.value = '';
     closeSidebarMobile();
@@ -5289,12 +5525,13 @@ mnavSync();</script>
     setModuleChrome(true, 'dashboard');
     document.querySelectorAll('.navitem[data-catid].active').forEach(function (item) { item.classList.remove('active'); });
     document.querySelectorAll('[data-special-dashboard]').forEach(function (item) {
-      item.classList.add(item.classList.contains('mnav-btn') ? 'on' : 'active');
+      const match = item.dataset.liveOp === targetTab;
+      item.classList.toggle(item.classList.contains('mnav-btn') ? 'on' : 'active', match);
     });
     syncMobileNav();
     const breadcrumb = document.getElementById('breadcrumb');
-    if (breadcrumb) breadcrumb.innerHTML = 'PCT × Xiaomi <span class="sep">/</span> <b>▦ Dashboard</b>';
-    renderDashboard(document.getElementById('main'));
+    if (breadcrumb) breadcrumb.innerHTML = 'PCT × Xiaomi <span class="sep">/</span> <b>' + meta.icon + ' ' + reportEscape(meta.label) + '</b>';
+    renderDashboard(document.getElementById('main'), targetTab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -5302,35 +5539,42 @@ mnavSync();</script>
     const dashboardButton = event.target.closest('[data-special-dashboard]');
     if (!dashboardButton) return;
     event.preventDefault();
-    openDashboard();
+    openDashboard(dashboardButton.dataset.liveOp || 'orders');
   });
 
   function addDashboardNav() {
     const nav = document.getElementById('sidebarNav');
     if (!nav || nav.querySelector('[data-special-dashboard]')) return;
 
-    const item = document.createElement('div');
-    item.className = 'navitem pct-dashboard-nav' + (dashboardActive ? ' active' : '');
-    item.dataset.specialDashboard = 'true';
-    item.tabIndex = 0;
-    item.setAttribute('role', 'button');
-    item.addEventListener('keydown', function(event){
-      if(event.key === 'Enter' || event.key === ' '){ event.preventDefault(); openDashboard(); }
-    });
-    item.title = 'Dashboard';
-    item.innerHTML = '<span class="ic">▦</span><span class="nm">Dashboard</span><span class="cnt">LIVE</span>';
-    item.onclick = function () {
-      openDashboard();
-    };
-
+    const fragment = document.createDocumentFragment();
     const label = document.createElement('div');
     label.className = 'pct-pinned-label';
-    label.textContent = 'Operations';
+    label.textContent = 'งานปฏิบัติการสด';
+    fragment.appendChild(label);
+
+    LIVE_OPS_TABS.forEach(function (op) {
+      const item = document.createElement('div');
+      item.className = 'navitem pct-dashboard-nav pct-live-nav' + (dashboardActive && dashboardState.tab === op.key ? ' active' : '');
+      item.dataset.specialDashboard = 'true';
+      item.dataset.liveOp = op.key;
+      item.tabIndex = 0;
+      item.setAttribute('role', 'button');
+      item.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openDashboard(op.key); }
+      });
+      item.title = op.label;
+      const badgeHtml = op.badgeId ? '<span class="cnt" id="' + op.badgeId + '">—</span>' : '<span class="cnt">LIVE</span>';
+      item.innerHTML = '<span class="ic">' + op.icon + '</span><span class="nm">' + reportEscape(op.label) + '</span>' + badgeHtml;
+      item.onclick = function () {
+        openDashboard(op.key);
+      };
+      fragment.appendChild(item);
+    });
+
     const divider = document.createElement('div');
     divider.className = 'pct-nav-divider';
-    nav.prepend(divider);
-    nav.prepend(item);
-    nav.prepend(label);
+    fragment.appendChild(divider);
+    nav.prepend(fragment);
 
     const reportItem = nav.querySelector('.navitem[data-catid="claims"]');
     if (reportItem) {
@@ -5348,16 +5592,17 @@ mnavSync();</script>
     const button = document.createElement('button');
     button.className = 'mnav-btn';
     button.dataset.specialDashboard = 'true';
-    button.innerHTML = '<span class="ic">▦</span><span class="lb">Dashboard</span>';
+    button.dataset.liveOp = 'orders';
+    button.innerHTML = '<span class="ic">📦</span><span class="lb">Orders</span>';
     button.onclick = function () {
-      openDashboard();
+      openDashboard('orders');
     };
     mobileNav.prepend(button);
   }
 
   function syncMobileNav() {
     document.querySelectorAll('.mnav-btn').forEach(function (button) {
-      if (button.dataset.specialDashboard) button.classList.toggle('on', dashboardActive);
+      if (button.dataset.specialDashboard) button.classList.toggle('on', dashboardActive && button.dataset.liveOp === dashboardState.tab);
       else if (dashboardActive) button.classList.remove('on');
     });
   }
@@ -5431,12 +5676,12 @@ mnavSync();</script>
       reportEscape(message || 'กำลังโหลดข้อมูลจาก Google Sheets') + '</div>';
   }
 
-  function dashboardHeaderHtml() {
+  function dashboardHeaderHtml(tabKey) {
+    const meta = LIVE_OPS_TABS.find(function (t) { return t.key === tabKey; }) || LIVE_OPS_TABS[0];
     return '<header class="pct-native-head">' +
       '<div class="pct-native-head-copy"><div class="pct-native-kicker">Google Sheets · Live Operations</div>' +
-      '<h2>Operations Console</h2>' +
-      '<p>ตรวจสอบ Orders รายวัน ค้นหาได้ทันที และเปิดคิวงานที่ต้องติดตามจากหมวดตรวจสอบด้านล่าง</p>' +
-      '<div class="pct-native-head-chips"><span>Orders</span><span>Confirm</span><span>Date</span><span>Date Appointment</span></div></div>' +
+      '<h2>' + meta.icon + ' ' + reportEscape(meta.label) + '</h2>' +
+      '<p>' + reportEscape(meta.desc) + '</p></div>' +
       '<div class="pct-native-head-actions">' +
       '<span class="pct-native-status offline" id="pctNativeStatus"><i></i>กำลังเชื่อมต่อ</span>' +
       '<button class="pct-native-button" id="pctNativeRefresh">↻ รีเฟรช</button>' +
@@ -5626,8 +5871,18 @@ mnavSync();</script>
     };
     set('pctNsOrders', summary.total);
     set('pctNsConfirm', summary.confirm);
-    if (allOrdersSummary.globalPendingFillOnFile != null) set('pctTabPendingFill', allOrdersSummary.globalPendingFillOnFile);
-    if (allOrdersSummary.globalPendingCases != null) set('pctTabPendingCases', allOrdersSummary.globalPendingCases);
+    if (allOrdersSummary.globalPendingFillOnFile != null) {
+      set('pctTabPendingFill', allOrdersSummary.globalPendingFillOnFile);
+      set('pctNavBadgePendingFill', allOrdersSummary.globalPendingFillOnFile);
+      const b1 = document.getElementById('pctNavBadgePendingFill');
+      if (b1) b1.classList.toggle('has-alert', reportNumber(allOrdersSummary.globalPendingFillOnFile) > 0);
+    }
+    if (allOrdersSummary.globalPendingCases != null) {
+      set('pctTabPendingCases', allOrdersSummary.globalPendingCases);
+      set('pctNavBadgePending', allOrdersSummary.globalPendingCases);
+      const b2 = document.getElementById('pctNavBadgePending');
+      if (b2) b2.classList.toggle('has-alert', reportNumber(allOrdersSummary.globalPendingCases) > 0);
+    }
   }
 
   function orderFilterParams() {
@@ -6091,8 +6346,9 @@ mnavSync();</script>
     }
   }
 
-  function renderDashboard(main) {
-    dashboardState.tab = 'orders';
+  function renderDashboard(main, tabKey) {
+    const activeTab = LIVE_OPS_TABS.some(function (t) { return t.key === tabKey; }) ? tabKey : 'orders';
+    dashboardState.tab = activeTab;
     dashboardState.page = 1;
     dashboardState.appointmentDate = dashboardState.appointmentDate || dashboardTodayIso();
     dashboardState.appointmentFilterActive = true;
@@ -6104,12 +6360,10 @@ mnavSync();</script>
       difficulty: '',
       dateField: dashboardState.dateField
     };
+    const showAppointmentBar = activeTab === 'orders';
     main.innerHTML = '<section class="pct-native-dashboard">' +
-      dashboardHeaderHtml() + dashboardStatsHtml() + dashboardAppointmentHtml() +
-      '<section class="pct-native-panel">' + dashboardTabsHtml() + '</section></section>';
-    main.querySelectorAll('[data-native-tab]').forEach(function (button) {
-      button.onclick = function () { switchNativeDashboardTab(button.dataset.nativeTab); };
-    });
+      dashboardHeaderHtml(activeTab) + (showAppointmentBar ? dashboardAppointmentHtml() : '') +
+      '<section class="pct-native-panel"><div id="pctNativeContent">' + dashboardLoadingHtml() + '</div></section></section>';
     main.querySelector('#pctNativeRefresh').onclick = function () {
       if (dashboardState.tab === 'orders') loadNativeDashboardBootstrap();
       if (dashboardState.tab === 'pending-fill') loadNativePendingFill();
@@ -6118,28 +6372,30 @@ mnavSync();</script>
       if (dashboardState.tab === 'ac') loadNativeAC();
     };
     main.querySelector('#pctNativeSettings').onclick = renderDashboardSettings;
-    main.querySelector('#pctAppointmentDate').onchange = function () {
-      applyAppointmentDateFilter(this.value || dashboardTodayIso());
-    };
-    main.querySelector('#pctAppointmentToday').onclick = function () {
-      applyAppointmentDateFilter(dashboardTodayIso());
-    };
-    main.querySelector('#pctAppointmentTomorrow').onclick = function () {
-      applyAppointmentDateFilter(dashboardAddDays(dashboardTodayIso(), 1));
-    };
-    main.querySelector('#pctAppointmentPrev').onclick = function () {
-      applyAppointmentDateFilter(dashboardAddDays(dashboardState.appointmentDate || dashboardTodayIso(), -1));
-    };
-    main.querySelector('#pctAppointmentNext').onclick = function () {
-      applyAppointmentDateFilter(dashboardAddDays(dashboardState.appointmentDate || dashboardTodayIso(), 1));
-    };
-    main.querySelector('#pctAppointmentAll').onclick = showAllAppointmentCases;
-    main.querySelector('#pctDateModeComing').onclick = function () {
-      setDashboardDateField('coming');
-    };
-    main.querySelector('#pctDateModeAppointment').onclick = function () {
-      setDashboardDateField('appointment');
-    };
+    if (showAppointmentBar) {
+      main.querySelector('#pctAppointmentDate').onchange = function () {
+        applyAppointmentDateFilter(this.value || dashboardTodayIso());
+      };
+      main.querySelector('#pctAppointmentToday').onclick = function () {
+        applyAppointmentDateFilter(dashboardTodayIso());
+      };
+      main.querySelector('#pctAppointmentTomorrow').onclick = function () {
+        applyAppointmentDateFilter(dashboardAddDays(dashboardTodayIso(), 1));
+      };
+      main.querySelector('#pctAppointmentPrev').onclick = function () {
+        applyAppointmentDateFilter(dashboardAddDays(dashboardState.appointmentDate || dashboardTodayIso(), -1));
+      };
+      main.querySelector('#pctAppointmentNext').onclick = function () {
+        applyAppointmentDateFilter(dashboardAddDays(dashboardState.appointmentDate || dashboardTodayIso(), 1));
+      };
+      main.querySelector('#pctAppointmentAll').onclick = showAllAppointmentCases;
+      main.querySelector('#pctDateModeComing').onclick = function () {
+        setDashboardDateField('coming');
+      };
+      main.querySelector('#pctDateModeAppointment').onclick = function () {
+        setDashboardDateField('appointment');
+      };
+    }
     startDashboardLiveRefresh();
     if (!dashboardState.reconnectBound) {
       dashboardState.reconnectBound = true;
@@ -6159,7 +6415,8 @@ mnavSync();</script>
         }
       });
     }
-    loadNativeDashboardBootstrap();
+    if (activeTab === 'orders') loadNativeDashboardBootstrap();
+    else switchNativeDashboardTab(activeTab);
   }
 
   function renderDashboardSettings() {
