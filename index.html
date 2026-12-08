@@ -1123,6 +1123,23 @@ body.pct-design-mode .pct-appointment-panel{border-radius:16px!important;margin-
 .topbar-menu-label{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted2);padding:6px 10px 3px}
 .topbar-menu-section{display:flex;flex-direction:column;gap:4px}
 .topbar-menu-section[hidden]{display:none}
+/* Appointment Area Postcode Search */
+.fleet-area-search{display:flex;align-items:center;gap:6px;margin-left:auto;flex:1 1 280px;max-width:440px}
+.fleet-area-search-wrap{position:relative;flex:1;min-width:0;display:flex;align-items:center}
+.fleet-area-search input{width:100%;height:42px;padding:0 34px 0 13px;border:1px solid #cbd5e1;border-radius:11px;background:#f8fafc;color:#0f172a;font-size:13px;outline:none;transition:border-color .15s,box-shadow .15s,background .15s}
+.fleet-area-search input:focus{background:#fff;border-color:#ff6900;box-shadow:0 0 0 3px rgba(255,105,0,.14)}
+.fleet-area-search-clear{position:absolute;right:6px;width:26px;height:26px;border:none;border-radius:7px;background:transparent;color:#64748b;cursor:pointer;display:none;align-items:center;justify-content:center;font-size:12px}
+.fleet-area-search-clear.show{display:inline-flex}
+.fleet-area-search-clear:hover{background:#e2e8f0;color:#0f172a}
+.fleet-area-search button[type="submit"]{height:42px;padding:0 14px;border:none;border-radius:11px;background:#0f172a;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;transition:background .15s}
+.fleet-area-search button[type="submit"]:hover{background:#1e293b}
+.fleet-postcode-result{margin:-6px 0 16px;padding:11px 14px;border-radius:12px;border:1px solid #e2e8f0;background:#f8fafc;display:none;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;line-height:1.5}
+.fleet-postcode-result.show{display:flex}
+.fleet-postcode-result.is-miss{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
+.fleet-postcode-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;border:1px solid rgba(15,23,42,.15)}
+.fleet-area-place.is-match{background:#fff7ed;border-radius:8px;padding:7px 8px;margin:2px -8px;font-weight:700;color:#9a3412}
+.fleet-area-place[hidden]{display:none}
+@media(max-width:640px){.fleet-area-search{max-width:none;width:100%;margin-left:0;flex-basis:100%}}
 /* ===== Responsive Tablet (<=1024px) & Phone (<=640px) Layout ===== */
 @media(max-width:1024px){
   .sidebar{left:-296px!important;width:276px!important;z-index:120!important;padding-bottom:calc(28px + env(safe-area-inset-bottom))!important}
@@ -2362,9 +2379,10 @@ const mapUrl='https://www.google.com/maps/d/viewer?mid=1QUd0t0wi9J74ccujhN81j3h6
 const panel=document.createElement('section');
 panel.className='fleet-map-panel';
 panel.setAttribute('aria-label','Appointment Area');
-panel.innerHTML='<div class="fleet-area-head"><h3>Appointment Area</h3><a class="btn" data-map-edit target="_blank" rel="noopener noreferrer">Google Mind Map ↗</a></div><div class="fleet-area-layout"><div class="fleet-map-preview" data-map-preview></div><aside class="fleet-area-zones" aria-label="Post Area"><h4>Post Area</h4><div data-zone-list></div></aside></div>';
+panel.innerHTML='<div class="fleet-area-head"><h3>Appointment Area</h3><a class="btn" data-map-edit target="_blank" rel="noopener noreferrer">Google Mind Map ↗</a><form class="fleet-area-search" data-postcode-form><div class="fleet-area-search-wrap"><input type="text" id="fleetPostcodeInput" inputmode="search" autocomplete="off" placeholder="ค้นหารหัสไปรษณีย์ หรือเขต เช่น 10230, บางนา" aria-label="ค้นหารหัสไปรษณีย์ใน Appointment Area"><button type="button" class="fleet-area-search-clear" data-postcode-clear aria-label="ล้างคำค้น">✕</button></div><button type="submit" id="fleetPostcodeSearchBtn">🔍 ค้นหา</button></form></div><div class="fleet-postcode-result" id="fleetPostcodeResult" role="status" aria-live="polite"></div><div class="fleet-area-layout"><div class="fleet-map-preview" data-map-preview></div><aside class="fleet-area-zones" aria-label="Post Area"><h4>Post Area</h4><div data-zone-list></div></aside></div>';
 panel.querySelector('[data-map-edit]').href = mapUrl;
 const list=panel.querySelector('[data-zone-list]');
+const zoneEntries=[];
 (window.PCT_POSTCODE_ZONE_REFERENCE||[]).forEach(function(group){
  const detail=document.createElement('details');detail.className='fleet-area-zone';
  const summary=document.createElement('summary');
@@ -2372,14 +2390,63 @@ const list=panel.querySelector('[data-zone-list]');
  const name=document.createElement('span');name.textContent=group.label;
  const count=document.createElement('small');count.textContent=group.places.length+' รหัส';
  summary.append(chip,name,count);detail.appendChild(summary);
+ const placeRows=[];
  group.places.forEach(function(place){
   const row=document.createElement('div');row.className='fleet-area-place';
   const code=document.createElement('b');code.textContent=place[0];
   const text=document.createElement('span');text.textContent=place[1];
   row.append(code,text);detail.appendChild(row);
+  placeRows.push({row,code:String(place[0]||''),area:String(place[1]||'')});
  });
  list.appendChild(detail);
+ zoneEntries.push({group,detail,placeRows});
 });
+const searchForm=panel.querySelector('[data-postcode-form]');
+const searchInput=panel.querySelector('#fleetPostcodeInput');
+const clearBtn=panel.querySelector('[data-postcode-clear]');
+const resultBox=panel.querySelector('#fleetPostcodeResult');
+function runPostcodeSearch(){
+ const raw=String(searchInput.value||'').trim();
+ const q=raw.toLowerCase();
+ clearBtn.classList.toggle('show',!!raw);
+ if(!raw){
+  resultBox.className='fleet-postcode-result';
+  resultBox.innerHTML='';
+  zoneEntries.forEach(function(entry){
+   entry.detail.hidden=false;
+   entry.detail.open=false;
+   entry.placeRows.forEach(function(p){p.row.hidden=false;p.row.classList.remove('is-match');});
+  });
+  return;
+ }
+ const matches=[];
+ zoneEntries.forEach(function(entry){
+  let zoneHit=false;
+  entry.placeRows.forEach(function(p){
+   const hit=p.code.toLowerCase().includes(q)||p.area.toLowerCase().includes(q)||entry.group.label.toLowerCase().includes(q);
+   p.row.hidden=!hit;
+   p.row.classList.toggle('is-match',hit);
+   if(hit){zoneHit=true;matches.push({group:entry.group,code:p.code,area:p.area});}
+  });
+  entry.detail.hidden=!zoneHit;
+  entry.detail.open=zoneHit;
+ });
+ if(matches.length){
+  const first=matches[0];
+  const extra=matches.length>1 ? ' (พบทั้งหมด '+matches.length+' รายการ — แสดงด้านขวาแล้ว)' : '';
+  resultBox.className='fleet-postcode-result show';
+  resultBox.innerHTML='<span class="fleet-postcode-badge" style="background:'+escapeAttr(first.group.color)+';color:'+escapeAttr(first.group.textColor)+'">'+escapeHtml(first.group.label)+'</span><span><b>'+escapeHtml(first.code)+'</b> · '+escapeHtml(first.area)+escapeHtml(extra)+'</span>';
+ } else {
+  const isFiveDigits=/^\d{5}$/.test(raw);
+  resultBox.className='fleet-postcode-result show is-miss';
+  resultBox.innerHTML=isFiveDigits
+   ? '<span>⚠️ รหัสไปรษณีย์ <b>'+escapeHtml(raw)+'</b> อยู่นอกพื้นที่รับดูแล (ไม่อยู่ใน 6 โซนที่รองรับ)</span>'
+   : '<span>ไม่พบรหัสไปรษณีย์หรือพื้นที่ที่ตรงกับ "<b>'+escapeHtml(raw)+'</b>"</span>';
+ }
+}
+searchInput.addEventListener('input',runPostcodeSearch);
+searchForm.addEventListener('submit',function(event){event.preventDefault();runPostcodeSearch();});
+clearBtn.addEventListener('click',function(){searchInput.value='';runPostcodeSearch();searchInput.focus();});
 const image=document.createElement('img');
 image.src='data/appointment-zones-centered.webp?v=20261104b';
 image.alt='ภาพแผนที่พื้นที่สีโดยประมาณ 6 โซน: แดง ส้ม ฟ้า เขียว ม่วง ชมพู ตรวจรหัสไปรษณีย์เพื่อยืนยันพื้นที่ติดตั้ง';
