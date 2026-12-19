@@ -1139,7 +1139,18 @@ body.pct-design-mode .pct-appointment-panel{border-radius:16px!important;margin-
 .fleet-postcode-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;border:1px solid rgba(15,23,42,.15)}
 .fleet-area-place.is-match{background:#fff7ed;border-radius:8px;padding:7px 8px;margin:2px -8px;font-weight:700;color:#9a3412}
 .fleet-area-place[hidden]{display:none}
-@media(max-width:640px){.fleet-area-search{max-width:none;width:100%;margin-left:0;flex-basis:100%}}
+/* Sparepart Return Order SOP Shortcut & Fullscreen Modal */
+.pct-sop-pill{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 15px;border-radius:999px;border:1px solid #fed7aa;background:linear-gradient(135deg,#fff7ed,#ffedd5);color:#c2410c;font-size:12.5px;font-weight:800;cursor:pointer;transition:all .15s;white-space:nowrap;box-shadow:0 2px 8px rgba(234,88,12,.12)}
+.pct-sop-pill:hover{background:linear-gradient(135deg,#ff6900,#ea580c);color:#fff;border-color:#ea580c;transform:translateY(-1px);box-shadow:0 5px 14px rgba(234,88,12,.24)}
+#pctReturnOrderSopOverlay{position:fixed;inset:0;z-index:260;background:rgba(15,23,42,.62);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:14px}
+#pctReturnOrderSopOverlay.show{display:flex}
+.pct-sop-modal{width:min(1120px,100%);height:min(92dvh,100%);background:#fff;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 80px rgba(15,23,42,.32);border:1px solid #e2e8f0}
+.pct-sop-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:#fff;border-bottom:1px solid #e2e8f0;flex-shrink:0}
+.pct-sop-head-title{display:flex;align-items:center;gap:10px;min-width:0}
+.pct-sop-head-title strong{font-size:14.5px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pct-sop-head-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.pct-sop-frame{flex:1 1 auto;width:100%;border:0;background:#f6f8fb}
+@media(max-width:640px){.fleet-area-search{max-width:none;width:100%;margin-left:0;flex-basis:100%}.pct-sop-pill{width:100%;justify-content:center;min-height:44px}#pctReturnOrderSopOverlay{padding:0}.pct-sop-modal{border-radius:0;height:100dvh}}
 /* ===== Responsive Tablet (<=1024px) & Phone (<=640px) Layout ===== */
 @media(max-width:1024px){
   .sidebar{left:-296px!important;width:276px!important;z-index:120!important;padding-bottom:calc(28px + env(safe-area-inset-bottom))!important}
@@ -2253,14 +2264,17 @@ const opsBannerPills = cat.id === 'ops' ? `<div class="pct-ops-pills" id="pctOps
 <button type="button" class="pct-ops-pill is-pending" data-special-dashboard="true" data-live-op="pending" title="เคสค้างและเคสที่ติดต่อลูกค้าไม่รับสาย"><span>⏳ Pending</span><span class="pct-ops-pill-badge" id="pctOpsPendingCount">…</span></button>
 <button type="button" class="pct-ops-pill" data-special-dashboard="true" data-live-op="pending-fill" title="รายการงานที่รอกรอกข้อมูลลงไฟล์"><span>📝 Fill on File</span></button>
 </div>` : '';
+const sparepartSopBtn = cat.id === 'cat_o41isi5b' ? `<button type="button" class="pct-sop-pill" id="pctSparepartSopBtn" title="เปิดคู่มือขั้นตอนการคืนอะไหล่ครบวงจรพร้อมภาพประกอบ">📖 คู่มือคืนอะไหล่ (Return Order SOP)</button>` : '';
 const reorderExitBtn = reorderMode ? `<button class="btn reorder-toggle on" id="reorderExitBtn" type="button">✓ เสร็จสิ้นการจัดเรียง</button>` : '';
 banner.innerHTML = `<div class="left"><div class="badge">${cat.icon}</div><div><h2>${escapeHtml(cat.name)}</h2><div class="sub">${totalCount} รายการ</div></div></div>
-<div class="right-actions">${opsBannerPills}${managerBannerBtns}${reorderExitBtn}</div>`;
+<div class="right-actions">${opsBannerPills}${sparepartSopBtn}${managerBannerBtns}${reorderExitBtn}</div>`;
 main.appendChild(banner);
 const mgrSettingsBtn = banner.querySelector('#managerSettingsBannerBtn');
 if(mgrSettingsBtn) mgrSettingsBtn.onclick = ()=>openManagerSettings(mgrSettingsBtn);
 const mgrLockBtn = banner.querySelector('#managerLockBannerBtn');
 if(mgrLockBtn) mgrLockBtn.onclick = ()=>managerGateLock();
+const sparepartSopTrigger = banner.querySelector('#pctSparepartSopBtn');
+if(sparepartSopTrigger) sparepartSopTrigger.onclick = ()=>openReturnOrderSopModal(sparepartSopTrigger);
 const reorderExit = banner.querySelector('#reorderExitBtn');
 if(reorderExit) reorderExit.onclick = ()=>{ reorderMode = false; render(); };
 if(typeof syncTopbarPageTools === 'function') syncTopbarPageTools(cat);
@@ -2373,6 +2387,35 @@ renderIncentiveTool(main);
 if(cat.id === 'ops' && typeof window.pctRenderOpsLiveCards === 'function'){ window.pctRenderOpsLiveCards(main); }
 if(cat.id === 'ops'){ renderFleetMap(main); }
 requestAnimationFrame(detectCardOverflow);
+}
+function openReturnOrderSopModal(trigger){
+  const sopUrl = 'tools/return-order-handbook.html?v=20261219';
+  let overlay = document.getElementById('pctReturnOrderSopOverlay');
+  if(!overlay){
+    overlay = document.createElement('div');
+    overlay.id = 'pctReturnOrderSopOverlay';
+    overlay.setAttribute('role','dialog');
+    overlay.setAttribute('aria-modal','true');
+    overlay.setAttribute('aria-labelledby','pctSopModalTitle');
+    overlay.innerHTML = `<div class="pct-sop-modal" role="document"><header class="pct-sop-head"><div class="pct-sop-head-title"><strong id="pctSopModalTitle">📖 คู่มือขั้นตอนการคืนอะไหล่ (Return Order SOP)</strong></div><div class="pct-sop-head-actions"><a class="btn secondary small" href="${sopUrl}" target="_blank" rel="noopener noreferrer">เปิดแท็บใหม่ ↗</a><button type="button" class="btn small" id="pctSopCloseBtn">✕ ปิด</button></div></header><iframe class="pct-sop-frame" id="pctSopFrame" title="คู่มือขั้นตอนการคืนอะไหล่ Xiaomi Service Center" loading="lazy"></iframe></div>`;
+    document.body.appendChild(overlay);
+    const close = ()=>{
+      overlay.classList.remove('show');
+      if(overlay._opener && typeof overlay._opener.focus === 'function'){
+        try{ overlay._opener.focus(); }catch(e){}
+      }
+    };
+    overlay._close = close;
+    overlay.querySelector('#pctSopCloseBtn').onclick = close;
+    overlay.addEventListener('click', e=>{ if(e.target === overlay) close(); });
+    document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && overlay.classList.contains('show')) close(); });
+  }
+  const frame = overlay.querySelector('#pctSopFrame');
+  if(frame && !frame.getAttribute('src')) frame.src = sopUrl;
+  overlay._opener = trigger || document.activeElement;
+  overlay.classList.add('show');
+  const closeBtn = overlay.querySelector('#pctSopCloseBtn');
+  if(closeBtn) setTimeout(()=>closeBtn.focus(), 40);
 }
 function renderFleetMap(container){
 const mapUrl='https://www.google.com/maps/d/viewer?mid=1QUd0t0wi9J74ccujhN81j3h6P_4z0IQ&ll=13.696191461698895%2C100.63406070000002&z=10';
