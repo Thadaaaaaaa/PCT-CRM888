@@ -3587,6 +3587,7 @@ address:'', postcode:'', apptDate:'', apptTime:'', model:'', unitCount:'1',
 customerRequest:'', noted:'', noted2:'', conceal:'',
 airFloor:'', airOutdoor:'', airIndoor:'',
 lineLanguage:'th', lineMessages:{},
+smsLanguage:'th', smsMessages:{},
 answers: new Array(10).fill(''),
 lastEditedAt:null, history:[]
 };
@@ -3763,6 +3764,35 @@ if(!CRM_LINE_LANGUAGES[c.lineLanguage]) c.lineLanguage='th';
 if(!c.lineMessages || typeof c.lineMessages!=='object' || Array.isArray(c.lineMessages)) c.lineMessages={};
 }
 function crmGetLineMessage(c){crmEnsureLineState(c);return Object.prototype.hasOwnProperty.call(c.lineMessages,c.lineLanguage)?String(c.lineMessages[c.lineLanguage]):crmBuildLineMessage(c,c.lineLanguage);}
+const CRM_SMS_CALLBACK_PHONE = '093-581-4787';
+function crmBuildNoAnswerSms(c, language){
+const lang = CRM_LINE_LANGUAGES[language] ? language : 'th';
+const rawName = String(c.customerName || '').trim();
+const so = String(c.so || '').trim();
+const soTag = so ? ` (SO: ${so})` : '';
+const pType = c.productType || 'air';
+const svcMap = {
+th:{ air:'ติดตั้งเครื่องปรับอากาศ Xiaomi', washer:'ติดตั้งเครื่องซักผ้า Xiaomi', fridge:'จัดส่งตู้เย็น Xiaomi', repair:'ตรวจซ่อมสินค้า Xiaomi' },
+en:{ air:'Xiaomi air conditioner installation', washer:'Xiaomi washing machine installation', fridge:'Xiaomi refrigerator delivery', repair:'Xiaomi appliance repair' },
+zh:{ air:'小米空调安装', washer:'小米洗衣机安装', fridge:'小米冰箱配送', repair:'小米家电上门维修' }
+};
+const svc = (svcMap[lang] && svcMap[lang][pType]) || svcMap[lang].air;
+if(lang === 'en'){
+const greet = rawName ? `Dear ${rawName}` : 'Dear Customer';
+return `${greet}${soTag},\nXiaomi Service (PCT) tried to reach you to schedule your ${svc}, but could not connect.\nPlease call back at ${CRM_SMS_CALLBACK_PHONE} or reply to this SMS to confirm your appointment date & time. Thank you.`;
+}
+if(lang === 'zh'){
+const greet = rawName ? `尊敬的${rawName}` : '尊敬的客户';
+return `${greet}${soTag}：\n小米服务中心 (PCT) 尝试联系您预约${svc}服务，但未能接通。\n请回电 ${CRM_SMS_CALLBACK_PHONE} 或直接回复本短信确认您的预约日期与时间，谢谢。`;
+}
+const greetTh = rawName ? `เรียนคุณ${rawName}` : 'เรียนท่านลูกค้า';
+return `${greetTh}${soTag}\nศูนย์บริการ Xiaomi (PCT) พยายามติดต่อท่านเพื่อนัดหมาย${svc} แต่ไม่สามารถติดต่อได้\nกรุณาติดต่อกลับที่เบอร์ ${CRM_SMS_CALLBACK_PHONE} หรือตอบกลับข้อความ SMS นี้ เพื่อยืนยันวัน-เวลานัดหมายครับ`;
+}
+function crmEnsureSmsState(c){
+if(!CRM_LINE_LANGUAGES[c.smsLanguage]) c.smsLanguage='th';
+if(!c.smsMessages || typeof c.smsMessages!=='object' || Array.isArray(c.smsMessages)) c.smsMessages={};
+}
+function crmGetSmsMessage(c){crmEnsureSmsState(c);return Object.prototype.hasOwnProperty.call(c.smsMessages,c.smsLanguage)?String(c.smsMessages[c.smsLanguage]):crmBuildNoAnswerSms(c,c.smsLanguage);}
 function crmCustomerTypeLabel(c){
 if(!c.customerType || c.customerType==='general') return '';
 return c.customerType.toUpperCase(); // 'VIP' or 'KOL'
@@ -3863,7 +3893,7 @@ const response = await pctSheetFetch(sheetUrl + separator + 'action=getCRMOrderB
 const payload = await response.json();
 if(!response.ok || !payload || payload.ok!==true || !payload.data){ throw new Error((payload&&payload.message)||'ไม่พบ SO ในแท็บ Orders'); }
 const row = payload.data;
-crmDraft = Object.assign({}, crmDraft, row, {answers: Array.isArray(crmDraft.answers)?crmDraft.answers:new Array(10).fill(''),lineMessages:{}});
+crmDraft = Object.assign({}, crmDraft, row, {answers: Array.isArray(crmDraft.answers)?crmDraft.answers:new Array(10).fill(''),lineMessages:{},smsMessages:{}});
 if(/refrigerator|fridge|ตู้เย็น|冰箱/i.test(row.model||'')) crmDraft.productType='fridge';
 if(!Array.isArray(crmDraft.answers) || crmDraft.answers.length!==10) crmDraft.answers = new Array(10).fill('');
 crmEditingId = null;
@@ -3881,6 +3911,7 @@ const panel = document.createElement('div');
 panel.className = 'crm-panel';
 const c = crmDraft;
 crmEnsureLineState(c);
+crmEnsureSmsState(c);
 panel.innerHTML = `
 <div class="crm-panel-head">
 <div><h3>🌬️🧼 Multi-Product Smart CRM</h3><div class="crm-sub">${crmEditingId ? 'กำลังแก้ไขเคสที่บันทึกไว้' : 'บันทึกเคสใหม่ — ข้อมูลจะสร้างคอลัมน์ Q ให้อัตโนมัติ'}</div></div>
@@ -4018,6 +4049,20 @@ ${c.productType==='air' ? `<div class="crm-section-title">🏠 Conseal / Conceal
 <label class="crm-line-editor-label" for="crmLineEditor">แก้ไขข้อความก่อนส่งได้ และเก็บแยกตามภาษา · เมื่อแก้เอง ข้อความจะคงเดิมจนกด “ใช้ข้อความมาตรฐาน”</label>
 <textarea class="crm-line-box crm-line-editor" id="crmLineEditor" spellcheck="true"></textarea>
 <button class="btn secondary crm-line-copy-btn" id="crmCopyLineBtn">📋 คัดลอกข้อความทักไลน์</button>
+<div class="crm-section-title">📩 ข้อความ SMS กรณีติดต่อลูกค้าไม่ได้ — ติดต่อกลับยืนยันนัดหมาย (3 ภาษา)</div>
+<div class="crm-line-toolbar">
+<div class="crm-line-language" id="crmSmsLanguage">${Object.entries(CRM_LINE_LANGUAGES).map(([key,lang])=>`<button type="button" data-lang="${key}" class="${c.smsLanguage===key?'active':''}">${lang.flag} ${lang.label}</button>`).join('')}</div>
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+<span id="crmSmsCharCount" style="font-size:11.5px;color:var(--muted);font-weight:600;">0 ตัวอักษร</span>
+<button type="button" class="crm-line-reset" id="crmSmsResetBtn">↻ ใช้ข้อความมาตรฐาน</button>
+</div>
+</div>
+<label class="crm-line-editor-label" for="crmSmsEditor">ดึงชื่อลูกค้า เลข SO และประเภทบริการอัตโนมัติ · แจ้งเบอร์ติดต่อกลับ 093-581-4787 หรือตอบกลับ SMS (แก้ไขแยกแต่ละภาษาได้)</label>
+<textarea class="crm-line-box crm-line-editor" id="crmSmsEditor" rows="5" spellcheck="true" style="min-height:112px;"></textarea>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+<button class="btn secondary crm-line-copy-btn" id="crmCopySmsBtn" style="margin-top:0;">📋 คัดลอกข้อความ SMS</button>
+<button type="button" class="btn secondary" id="crmOpenSmsAppBtn">📱 เปิดแอปส่ง SMS</button>
+</div>
 <div class="crm-section-title">🔗 ส่งข้อมูลเข้า Google Sheet แบบไม่ต้องล็อกอิน (ยังไม่จำเป็นต้องตั้งค่าตอนนี้)</div>
 <div class="crm-sheet-box">
 <div class="field"><label>Google Apps Script Web App URL (ไม่บังคับ — ใช้ปุ่มคัดลอกแถวไปวางในชีตได้เลยถ้ายังไม่พร้อม)</label><input type="text" id="crmWebAppUrl" placeholder="https://script.google.com/macros/s/XXXXX/exec" value="${escapeAttr(SHEET_CONFIG.webAppUrl)}"></div>
@@ -4042,6 +4087,7 @@ return;
 crmDraft.productType = newType;
 crmDraft.answers = new Array(10).fill('');
 crmDraft.lineMessages = {};
+crmDraft.smsMessages = {};
 if(newType!=='air') crmDraft.conceal = '';
 crmDraft.airFloor = ''; crmDraft.airOutdoor = ''; crmDraft.airIndoor = '';
 renderAirCRMRefresh();
@@ -4188,6 +4234,39 @@ panel.querySelector('#crmCopyLineBtn').textContent=`📋 คัดลอกข�
 panel.querySelector('#crmLineEditor').addEventListener('input',(event)=>{crmEnsureLineState(crmDraft);crmDraft.lineMessages[crmDraft.lineLanguage]=event.target.value;});
 panel.querySelector('#crmLineResetBtn').onclick=()=>{crmEnsureLineState(crmDraft);delete crmDraft.lineMessages[crmDraft.lineLanguage];panel.querySelector('#crmLineEditor').value=crmGetLineMessage(crmDraft);showToast('คืนข้อความมาตรฐานภาษา '+CRM_LINE_LANGUAGES[crmDraft.lineLanguage].label+' แล้ว');};
 panel.querySelector('#crmCopyLineBtn').onclick = (e)=>copyText(panel.querySelector('#crmLineEditor').value, e.currentTarget);
+const updateSmsCharCount = ()=>{
+const smsEl = panel.querySelector('#crmSmsEditor');
+const cntEl = panel.querySelector('#crmSmsCharCount');
+if(smsEl && cntEl) cntEl.textContent = `${smsEl.value.length} ตัวอักษร`;
+};
+panel.querySelectorAll('#crmSmsLanguage button').forEach(button=>{
+button.onclick=()=>{
+crmDraft.smsLanguage=button.dataset.lang;
+panel.querySelectorAll('#crmSmsLanguage button').forEach(item=>item.classList.toggle('active',item===button));
+panel.querySelector('#crmSmsEditor').value=crmGetSmsMessage(crmDraft);
+panel.querySelector('#crmCopySmsBtn').textContent=`📋 คัดลอกข้อความ SMS (${CRM_LINE_LANGUAGES[crmDraft.smsLanguage].label})`;
+updateSmsCharCount();
+};
+});
+panel.querySelector('#crmSmsEditor').addEventListener('input',(event)=>{
+crmEnsureSmsState(crmDraft);
+crmDraft.smsMessages[crmDraft.smsLanguage]=event.target.value;
+updateSmsCharCount();
+});
+panel.querySelector('#crmSmsResetBtn').onclick=()=>{
+crmEnsureSmsState(crmDraft);
+delete crmDraft.smsMessages[crmDraft.smsLanguage];
+panel.querySelector('#crmSmsEditor').value=crmGetSmsMessage(crmDraft);
+updateSmsCharCount();
+showToast('คืนข้อความ SMS มาตรฐานภาษา '+CRM_LINE_LANGUAGES[crmDraft.smsLanguage].label+' แล้ว');
+};
+panel.querySelector('#crmCopySmsBtn').onclick = (e)=>copyText(panel.querySelector('#crmSmsEditor').value, e.currentTarget);
+panel.querySelector('#crmOpenSmsAppBtn').onclick = ()=>{
+const phone = String(crmDraft.phone || '').replace(/[^\d+]/g, '');
+const msg = panel.querySelector('#crmSmsEditor').value || '';
+const sep = /iPad|iPhone|iPod/i.test(navigator.userAgent || '') ? '&' : '?';
+window.location.href = `sms:${phone}${sep}body=${encodeURIComponent(msg)}`;
+};
 panel.querySelector('#crmLineImport').addEventListener('input', (event)=>{
 window.clearTimeout(panel._lineImportTimer);
 panel._lineImportTimer = window.setTimeout(()=>crmImportLineIdentity(event.target.value, panel), 120);
@@ -4225,6 +4304,10 @@ panel.querySelector('#crmOPreview').textContent = crmBuildColumnO(crmDraft);
 crmEnsureLineState(crmDraft);
 const editor=panel.querySelector('#crmLineEditor');if(editor)editor.value=crmGetLineMessage(crmDraft);
 const copyButton=panel.querySelector('#crmCopyLineBtn');if(copyButton)copyButton.textContent=`📋 คัดลอกข้อความ ${CRM_LINE_LANGUAGES[crmDraft.lineLanguage].label}`;
+crmEnsureSmsState(crmDraft);
+const smsEditor=panel.querySelector('#crmSmsEditor');if(smsEditor)smsEditor.value=crmGetSmsMessage(crmDraft);
+const smsCopyBtn=panel.querySelector('#crmCopySmsBtn');if(smsCopyBtn)smsCopyBtn.textContent=`📋 คัดลอกข้อความ SMS (${CRM_LINE_LANGUAGES[crmDraft.smsLanguage].label})`;
+const smsCnt=panel.querySelector('#crmSmsCharCount');if(smsCnt && smsEditor)smsCnt.textContent=`${smsEditor.value.length} ตัวอักษร`;
 const zoneBadge=panel.querySelector('#crmPostcodeZone');
 if(zoneBadge){
 const postcode=String(crmDraft.postcode||'').trim();
