@@ -3767,7 +3767,6 @@ function crmGetLineMessage(c){crmEnsureLineState(c);return Object.prototype.hasO
 const CRM_SMS_CALLBACK_PHONE = '093-581-4787';
 function crmBuildNoAnswerSms(c, language){
 const lang = CRM_LINE_LANGUAGES[language] ? language : 'th';
-const rawName = String(c.customerName || '').trim();
 const so = String(c.so || '').trim();
 const soTag = so ? ` (SO: ${so})` : '';
 const pType = c.productType || 'air';
@@ -3778,15 +3777,12 @@ zh:{ air:'小米空调安装', washer:'小米洗衣机安装', fridge:'小米冰
 };
 const svc = (svcMap[lang] && svcMap[lang][pType]) || svcMap[lang].air;
 if(lang === 'en'){
-const greet = rawName ? `Dear ${rawName}` : 'Dear Customer';
-return `${greet}${soTag},\nXiaomi Service (PCT) tried to reach you to schedule your ${svc}, but could not connect.\nPlease call back at ${CRM_SMS_CALLBACK_PHONE} or reply to this SMS to confirm your appointment date & time. Thank you.`;
+return `Dear Customer${soTag},\nXiaomi ESC Srinakarin(PCT) Service Center tried to reach you to schedule your ${svc}, but could not connect.\nPlease call back at ${CRM_SMS_CALLBACK_PHONE} or reply to this SMS to confirm a convenient callback date & time for scheduling. Thank you.`;
 }
 if(lang === 'zh'){
-const greet = rawName ? `尊敬的${rawName}` : '尊敬的客户';
-return `${greet}${soTag}：\n小米服务中心 (PCT) 尝试联系您预约${svc}服务，但未能接通。\n请回电 ${CRM_SMS_CALLBACK_PHONE} 或直接回复本短信确认您的预约日期与时间，谢谢。`;
+return `尊敬的客户${soTag}：\n小米服务中心 ESC Srinakarin(PCT) 尝试联系您预约${svc}服务，但未能接通。\n请回电 ${CRM_SMS_CALLBACK_PHONE} 或直接回复本短信，告知方便回电的日期与时间以便为您安排预约，谢谢。`;
 }
-const greetTh = rawName ? `เรียนคุณ${rawName}` : 'เรียนท่านลูกค้า';
-return `${greetTh}${soTag}\nศูนย์บริการ Xiaomi (PCT) พยายามติดต่อท่านเพื่อนัดหมาย${svc} แต่ไม่สามารถติดต่อได้\nกรุณาติดต่อกลับที่เบอร์ ${CRM_SMS_CALLBACK_PHONE} หรือตอบกลับข้อความ SMS นี้ เพื่อยืนยันวัน-เวลานัดหมายครับ`;
+return `เรียนท่านลูกค้า${soTag}\nศูนย์บริการ Xiaomi ESC Srinakarin(PCT) พยายามติดต่อท่านเพื่อนัดหมาย${svc} แต่ไม่สามารถติดต่อได้\nกรุณาติดต่อกลับที่เบอร์ ${CRM_SMS_CALLBACK_PHONE} หรือตอบกลับข้อความ SMS นี้ เพื่อยืนยันวัน-เวลาติดต่อกลับเพื่อนัดหมายครับ`;
 }
 function crmEnsureSmsState(c){
 if(!CRM_LINE_LANGUAGES[c.smsLanguage]) c.smsLanguage='th';
@@ -4057,7 +4053,7 @@ ${c.productType==='air' ? `<div class="crm-section-title">🏠 Conseal / Conceal
 <button type="button" class="crm-line-reset" id="crmSmsResetBtn">↻ ใช้ข้อความมาตรฐาน</button>
 </div>
 </div>
-<label class="crm-line-editor-label" for="crmSmsEditor">ดึงชื่อลูกค้า เลข SO และประเภทบริการอัตโนมัติ · แจ้งเบอร์ติดต่อกลับ 093-581-4787 หรือตอบกลับ SMS (แก้ไขแยกแต่ละภาษาได้)</label>
+<label class="crm-line-editor-label" for="crmSmsEditor">ใช้คำขึ้นต้น "เรียนท่านลูกค้า" (ต่อท้ายเลข SO อัตโนมัติหากกรอกในฟอร์ม) · แจ้งเบอร์ติดต่อกลับ 093-581-4787 หรือตอบกลับ SMS (แก้ไขแยกแต่ละภาษาได้)</label>
 <textarea class="crm-line-box crm-line-editor" id="crmSmsEditor" rows="5" spellcheck="true" style="min-height:112px;"></textarea>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
 <button class="btn secondary crm-line-copy-btn" id="crmCopySmsBtn" style="margin-top:0;">📋 คัดลอกข้อความ SMS</button>
