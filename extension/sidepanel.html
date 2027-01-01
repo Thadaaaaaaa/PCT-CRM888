@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PCT Helper</title>
+  <title>PCT Order Helper</title>
   <link rel="stylesheet" href="sidepanel.css" />
 </head>
 <body>
   <div class="app">
     <header class="header">
       <div class="header-left">
-        <div class="title">PCT Helper</div>
-        <div class="subtitle" id="header-sub">เทียบ Order · XMS · Upload Pic Feishu</div>
+        <div class="title">PCT Order Helper</div>
+        <div class="subtitle" id="header-sub">เทียบ Order · XMS → Orders</div>
       </div>
       <div class="header-actions">
         <button id="btn-open-sheet" class="icon-btn" title="เปิดชีท">📊</button>
@@ -23,7 +23,6 @@
     <nav class="main-tabs">
       <button id="tab-btn-capacity" class="main-tab-btn active" type="button">📅 เทียบ Order</button>
       <button id="tab-btn-asp" class="main-tab-btn" type="button">📋 XMS → Orders</button>
-      <button id="tab-btn-feishu" class="main-tab-btn" type="button">📸 Upload Pic Feishu</button>
     </nav>
 
     <section id="settings-box" class="settings-box hidden">
@@ -38,7 +37,7 @@
       </div>
     </section>
 
-    <!-- TAB 1: Minimal Bulk Order Compare -->
+    <!-- TAB 1: Minimal Bulk Order Compare + Checkboxes -->
     <section id="capacity-controls" class="controls">
       <div class="date-nav-row">
         <button id="btn-prev-date" class="nav-btn" title="วันก่อนหน้า">◀</button>
@@ -182,27 +181,6 @@
         <div class="asp-copy-bar">
           <button id="btn-asp-copy-row" class="btn btn-suc asp-big-btn" type="button">📋 Copy ทั้งแถว (A–N)</button>
           <button id="btn-asp-copy-ag" class="btn btn-out btn-sm" type="button">A–G</button>
-        </div>
-      </div>
-    </main>
-
-    <!-- TAB 3: Upload Pic Feishu (Based on PCT-Feishu-Chrome-Extension) -->
-    <main id="feishu-view" class="asp-view hidden">
-      <div class="asp-card">
-        <div class="asp-card-hdr">
-          <span><strong>Upload Pic Feishu (WHY0De)</strong></span>
-          <button id="btn-fs-tech-clear" class="btn btn-ghost btn-xs danger-txt" type="button">🧹 ล้างเคส</button>
-        </div>
-        <div id="fs-tech-status" class="fs-staged">ยังไม่มีเคส</div>
-        <button id="btn-fs-import-clip" class="btn btn-pri asp-big-btn" type="button">📥 ดึงเคสจาก Back Office</button>
-        <button id="btn-fs-paste-row" class="btn btn-suc asp-big-btn" type="button">⚡ โหลดรูป &amp; วางทั้งแถวทีเดียว</button>
-        <div class="row">
-          <button id="btn-fs-copy-so" class="btn btn-out btn-sm" type="button" style="flex:1;">📋 Copy SO</button>
-          <button id="btn-fs-toggle-tech-panel" class="btn btn-ghost btn-sm" type="button" style="flex:1;">เปิด/ปิดแผงลอย</button>
-        </div>
-        <div class="row">
-          <button id="btn-fs-open-admin" class="btn btn-out btn-sm" type="button" style="flex:1;">Back Office ↗</button>
-          <button id="btn-fs-open-why0de" class="btn btn-out btn-sm" type="button" style="flex:1;">Feishu WHY0De ↗</button>
         </div>
       </div>
     </main>

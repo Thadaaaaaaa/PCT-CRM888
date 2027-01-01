@@ -25,8 +25,7 @@
     dateQuery: '',
     lastCopiedSo: '',
     lastBulkMissing: [],
-    lastBulkMatchedIds: [],
-    activeTechSo: ''
+    lastBulkMatchedIds: []
   };
 
   function setStatus(text) {
@@ -159,10 +158,7 @@
     const el = $('list-container');
     if (!el) return;
     const list = getFilteredCases();
-    if (!list.length) {
-      el.innerHTML = '<div class="empty-state">ไม่มีรายการ</div>';
-      return;
-    }
+    if (!list.length) { el.innerHTML = '<div class="empty-state">ไม่มีรายการ</div>'; return; }
     el.innerHTML = list.map((it, idx) => {
       const chk = isChecked(state.selectedDate, it.id);
       return `
@@ -204,10 +200,7 @@
     const ast = text.match(/\bASTH\d{10,20}\b/gi) || [];
     const seen = new Set();
     const out = [];
-    ast.forEach(m => {
-      const c = m.toUpperCase();
-      if (!seen.has(c)) { seen.add(c); out.push(c); }
-    });
+    ast.forEach(m => { const c = m.toUpperCase(); if (!seen.has(c)) { seen.add(c); out.push(c); } });
     if (!out.length) {
       text.split(/[\r\n,\t; ]+/).map(s => s.trim()).forEach(tok => {
         if (/^[A-Z0-9_-]{8,24}$/i.test(tok) && /\d{6,}/.test(tok)) {
@@ -251,11 +244,8 @@
     const missing = [];
     const matchedIds = new Set();
     pasted.forEach(code => {
-      if (codeToIds.has(code)) {
-        codeToIds.get(code).forEach(id => matchedIds.add(id));
-      } else {
-        missing.push(code);
-      }
+      if (codeToIds.has(code)) codeToIds.get(code).forEach(id => matchedIds.add(id));
+      else missing.push(code);
     });
 
     const matched = pasted.length - missing.length;
@@ -380,88 +370,19 @@
     setStatus(`✅ ดึง ${parsed.so}${parsed.isVip ? ' (VIP)' : ''} แล้ว`);
   }
 
-  // ---------- TAB 3: Upload Pic Feishu (v4.0 — Live Admin Reader + Focus Fix) ----------
-  async function refreshFeishuStatus() {
-    const el = $('fs-tech-status');
-    const res = await sendBg({ type: 'PCT_GET_ACTIVE_CASE' });
-    const t = res && res.ok ? res.packet : null;
-    const so = t && (t.soNumber || t.so || t.jobId);
-    state.activeTechSo = so || '';
-    if (!el) return;
-    if (so) {
-      const cols = Array.isArray(t.cols) ? t.cols : [];
-      const pics = cols.filter(c => c && (c.type === 'file' || c.type === 'image' || c.type === 'video')).length;
-      const cust = t.customerName || t.customer || '';
-      el.classList.add('ready');
-      el.textContent = `📌 ${so}${cust ? ' · ' + cust : ''} (${cols.length} ช่อง / ${pics} สื่อ)`;
-    } else {
-      el.classList.remove('ready');
-      el.textContent = 'ยังไม่มีเคส — กด "⚡ ส่งเคสนี้เข้า Extension" ใน Back Office';
-    }
-  }
-
-  function readExtensionClipboardSync() {
-    try {
-      const ta = document.createElement('textarea');
-      ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0;';
-      document.body.appendChild(ta);
-      ta.focus();
-      document.execCommand('paste');
-      const val = String(ta.value || '').trim();
-      ta.remove();
-      return val;
-    } catch (_) {
-      return '';
-    }
-  }
-
-  async function importFeishuCaseFromBackOffice() {
-    setStatus('⏳ กำลังดึงเคสจาก Back Office...');
-    // 1. Live read from any open admin.html tab (DOM #pct-feishu-staged-json + window packet)
-    const liveRes = await sendBg({ type: 'PCT_READ_ADMIN_CASE' });
-    if (liveRes && liveRes.ok && liveRes.packet) {
-      await refreshFeishuStatus();
-      return setStatus(`✅ ดึงเคส ${liveRes.packet.soNumber || ''} จากแท็บ Back Office แล้ว!`);
-    }
-    // 2. Reliable MV3 clipboard read via execCommand('paste') (never throws NotAllowedError!)
-    try {
-      let raw = readExtensionClipboardSync();
-      if (!raw) {
-        const off = await sendBg({ type: 'PCT_OFFSCREEN_READ_CLIPBOARD' });
-        raw = String((off && off.ok && off.text) || '').trim();
-      }
-      let pkt = null;
-      if (raw.startsWith('PCT_FEISHU_JOB:')) pkt = JSON.parse(raw.slice('PCT_FEISHU_JOB:'.length));
-      else if (raw.startsWith('PCT_FEISHU_AUTOPASTE_V4:')) pkt = JSON.parse(raw.slice('PCT_FEISHU_AUTOPASTE_V4:'.length));
-      if (pkt && Array.isArray(pkt.cols) && pkt.cols.length) {
-        await sendBg({ type: 'PCT_SAVE_ACTIVE_CASE', packet: pkt });
-        await refreshFeishuStatus();
-        return setStatus(`✅ รับเคส ${pkt.soNumber || ''} จากคลิปบอร์ดแล้ว!`);
-      }
-    } catch (_) {}
-    // 3. Fallback: already saved in storage
-    await refreshFeishuStatus();
-    if (state.activeTechSo) return setStatus(`✅ เคส ${state.activeTechSo} พร้อมวางแล้ว`);
-    setStatus('⚠️ กด "⚡ ส่งเคสนี้เข้า Extension" ที่หน้า Back Office ก่อน');
-  }
-
   // ---------- Tab Switching & Event Wiring ----------
   function switchTab(tab) {
     state.activeTab = tab;
     $('tab-btn-capacity').classList.toggle('active', tab === 'capacity');
     $('tab-btn-asp').classList.toggle('active', tab === 'asp');
-    $('tab-btn-feishu').classList.toggle('active', tab === 'feishu');
     $('capacity-controls').classList.toggle('hidden', tab !== 'capacity');
     $('list-container').classList.toggle('hidden', tab !== 'capacity');
     $('asp-view').classList.toggle('hidden', tab !== 'asp');
-    $('feishu-view').classList.toggle('hidden', tab !== 'feishu');
     if (tab === 'asp' && !$('asp-date').value) $('asp-date').value = window.XiaomiAspParser.getTodayDmyBangkok();
-    if (tab === 'feishu') refreshFeishuStatus();
   }
 
   $('tab-btn-capacity').onclick = () => switchTab('capacity');
   $('tab-btn-asp').onclick = () => switchTab('asp');
-  $('tab-btn-feishu').onclick = () => switchTab('feishu');
 
   $('btn-open-sheet').onclick = () => chrome.tabs.create({ url: `https://docs.google.com/spreadsheets/d/${state.sheetId}/edit?gid=${state.gid}#gid=${state.gid}` });
   $('btn-refresh').onclick = refreshSheet;
@@ -513,9 +434,7 @@
   };
   $('btn-bulk-tick-match').onclick = async () => {
     if (!state.lastBulkMatchedIds.length) return;
-    for (const id of state.lastBulkMatchedIds) {
-      await setChecked(state.selectedDate, id, true);
-    }
+    for (const id of state.lastBulkMatchedIds) await setChecked(state.selectedDate, id, true);
     renderDateControls();
     renderList();
     setStatus(`☑️ ติ๊กเคสที่ตรงแล้ว ${state.lastBulkMatchedIds.length} รายการ`);
@@ -550,39 +469,8 @@
     navigator.clipboard.writeText(ag).then(() => setStatus(`📋 Copy A–G แล้ว`)).catch(() => {});
   };
 
-  $('btn-fs-import-clip').onclick = importFeishuCaseFromBackOffice;
-  $('btn-fs-paste-row').onclick = async () => {
-    const res = await sendBg({ type: 'PCT_TRIGGER_FEISHU_PASTE' });
-    if (res && res.ok) setStatus('🎯 สลับไปหน้า Feishu แล้ว — คลิก 1 ครั้งที่เซลล์แรกเพื่อเริ่มวาง');
-    else setStatus('⚠️ ' + ((res && res.error) || 'เปิดชีท Feishu (WHY0De) ก่อน'));
-  };
-  $('btn-fs-toggle-tech-panel').onclick = async () => {
-    const res = await sendBg({ type: 'PCT_TOGGLE_TECH_PANEL' });
-    if (res && res.ok) setStatus('✅ สลับแผงลอย Feishu แล้ว');
-    else setStatus('⚠️ ' + ((res && res.error) || 'เปิดชีท Feishu ก่อน'));
-  };
-  $('btn-fs-copy-so').onclick = () => {
-    if (!state.activeTechSo) return setStatus('⚠️ ยังไม่มีเคส');
-    navigator.clipboard.writeText(state.activeTechSo).then(() => setStatus(`📋 ก๊อป ${state.activeTechSo} แล้ว`)).catch(() => {});
-  };
-  $('btn-fs-tech-clear').onclick = async () => {
-    await sendBg({ type: 'PCT_CLEAR_ACTIVE_CASE' });
-    await refreshFeishuStatus();
-    setStatus('🧹 ล้างเคสแล้ว');
-  };
-  $('btn-fs-open-admin').onclick = () => chrome.tabs.create({ url: 'https://thadaaaaaaa.github.io/PCT-Technician888/admin.html' });
-  $('btn-fs-open-why0de').onclick = () => chrome.tabs.create({ url: 'https://mi-p.feishu.cn/sheets/ByETsEvWuhIPVRtSu7McB3TWnTg?sheet=WHY0De' });
-
-  if (chrome.storage && chrome.storage.onChanged) {
-    chrome.storage.onChanged.addListener((changes, area) => {
-      if (area === 'local' && changes.pctActiveCase) refreshFeishuStatus();
-    });
-  }
-
   (async function init() {
-    sendBg({ type: 'PCT_SIDEPANEL_INIT' });
     await loadSavedState();
     await refreshSheet();
-    await refreshFeishuStatus();
   })();
 })();
