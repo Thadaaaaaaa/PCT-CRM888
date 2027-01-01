@@ -1,8 +1,7 @@
-// Public catalog snapshot generated from the 2026-11-13 export.
-// Customer cases, credentials, editor history, sheet configuration, and daily reports are intentionally excluded.
-window.PCT_LATEST_SITE_DATA={
+// Generated from pct-fleet-hub-data-2026-12-07.json (sanitized public catalog; private cases/settings excluded)
+window.PCT_LATEST_SITE_DATA = {
   "version": 4,
-  "exportedAt": 1794561591446,
+  "exportedAt": 1796617223634,
   "categories": [
     {
       "id": "logi",
@@ -15,13 +14,15 @@ window.PCT_LATEST_SITE_DATA={
       "id": "ops",
       "name": "Operations & Scheduling",
       "icon": "📅",
-      "color": "#3b82f6"
+      "color": "#3b82f6",
+      "bgColor": null
     },
     {
       "id": "cust",
       "name": "Customer & Service Templates",
       "icon": "💬",
-      "color": "#16a34a"
+      "color": "#16a34a",
+      "bgColor": null
     },
     {
       "id": "cat_68od6fap",
@@ -219,6 +220,7 @@ window.PCT_LATEST_SITE_DATA={
       "category": "cust",
       "title": "เครื่องซักผ้า — Template ติดต่อนัดหมาย",
       "desc": "Service Order / Customer / Contact / Line ID / Address / Expected Time / Type / Noted\n1) มีปลั๊กที่ใช้งานได้ มีสายกราวด์หรือไม่\n2) มีก๊อกน้ำใช้งานได้หรือต้องต่อท่อใหม่\n3) มีจุดน้ำทิ้งหรือไม่\n4) ติดต่อนิติก่อนเข้า\n5) ลูกค้าอยู่หน้างานหรือไม่\nหมายเหตุ: ติดตั้งระบบน้ำ/ไฟ ให้ถ่ายรูปลงกลุ่มทุกเคส",
+      "url": "",
       "color": null,
       "bgColor": null
     },
@@ -227,6 +229,7 @@ window.PCT_LATEST_SITE_DATA={
       "category": "cust",
       "title": "เครื่องซักผ้า — Template ส่งแจ้งลูกค้าทาง Line@",
       "desc": "เรียนคุณ.. Service Order / Model\nขอวิดีโอ: จุดติดตั้งเครื่องซักผ้า, จุดท่อน้ำทิ้ง, ลิงก์ Google Map\nหมายเหตุเรื่องเวลาและเตรียมพื้นที่ก่อนช่างเข้าทำงาน",
+      "url": "",
       "color": null,
       "bgColor": null
     },
@@ -235,6 +238,7 @@ window.PCT_LATEST_SITE_DATA={
       "category": "cust",
       "title": "เครื่องซักผ้า — Template ขอข้อมูลแบบเต็มทาง Line@",
       "desc": "เรียนคุณ.. Service Order / Model\n1) ปลั๊กใช้กับเครื่องซักผ้าได้หรือไม่\n2) ก๊อกน้ำใช้ได้หรือต้องต่อใหม่\n3) มีจุดน้ำทิ้งหรือไม่\n4) ข้อจำกัดนิติบุคคล/เวลา/วันเสาร์\nขอวิดีโอจุดติดตั้ง + จุดน้ำทิ้ง + ลิงก์ Google Map",
+      "url": "",
       "color": null,
       "bgColor": null
     },
@@ -540,6 +544,7 @@ window.PCT_LATEST_SITE_DATA={
       "category": "cust",
       "title": "เกณฑ์เลือก Class ความยากงาน",
       "desc": "Class I: เงื่อนไขผ่านน้อยกว่า 2 ข้อ\nClass II: เท่ากับ 2 ข้อ\nClass III: มากกว่า 2 ข้อ\nเงื่อนไข: 1.ติดตั้งผ่านรูเดิม 2.ไม่ต้องต่อท่อเพิ่ม 3.ไม่ต้องดัดแปลงเบรกเกอร์ 4.ไม่ต้องเจาะผนัง 5.เดินสายไฟง่าย 6.ไม่ต้องทำงานที่สูง 7.ไม่ต้องเปิดฝ้าเพดาน",
+      "url": "",
       "color": null,
       "bgColor": null
     },
@@ -559,8 +564,7 @@ window.PCT_LATEST_SITE_DATA={
       "desc": "ใช้เช็คอุปกรณ์ที่เอาออกของอะเตา",
       "url": "https://docs.google.com/spreadsheets/d/1BhYhjTiZQEYjoSd7LnlnDtj9QCZODY0R7YWzv6jvbXg/edit?usp=sharing",
       "color": null,
-      "bgColor": null,
-      "linkMonth": ""
+      "bgColor": null
     },
     {
       "id": "item_fm05cpmu",
@@ -597,76 +601,6 @@ window.PCT_LATEST_SITE_DATA={
       "url": "https://docs.google.com/spreadsheets/d/1x_TFVUFBwS0FN5GpVjdftA-ugvN71oEVzmit6qijn60/edit?gid=1079515718#gid=1079515718",
       "color": null,
       "bgColor": null
-    }
-  ],
-  "catalogGroups": [
-    {
-      "id": "group_6qbogfr5",
-      "category": "cat_129pbvny",
-      "name": "ที่อยู่จัดส่ง: รับสินค้าใหม่",
-      "description": "Warehouse C, 888/90, TIP 5, Bang Pla, Bang Phli, Samut Prakan 10540\nผู้ติดต่อ: K.Tik (ติ๊ก) +66-870744273\nLocation: https://maps.app.goo.gl/KeX8ncJuEwcmmexm8",
-      "color": null,
-      "bgColor": null,
-      "memberIds": [
-        "item_b7jc5pyq",
-        "item_jkc0aseq",
-        "item_wxynlbe3"
-      ]
-    },
-    {
-      "id": "group_9v1xffcr",
-      "category": "cat_o41isi5b",
-      "name": "Stock Consum Out 2026",
-      "description": "ใช้เช็คอุปกรณ์ที่เอาออกของอะเตา",
-      "color": null,
-      "bgColor": null,
-      "memberIds": [
-        "item_j0kw2gy4",
-        "item_wz68b5xy",
-        "item_4qpsdrd3",
-        "item_hbflrug5",
-        "item_w4n6s8n8"
-      ]
-    },
-    {
-      "id": "group_axieglkd",
-      "category": "people",
-      "name": "Staff Info",
-      "description": "บันทึกIncentive 2026",
-      "color": null,
-      "bgColor": null,
-      "memberIds": [
-        "item_46vso7jf",
-        "item_0adeqijk",
-        "item_tfzsawt4"
-      ]
-    },
-    {
-      "id": "group_7yvdzhgv",
-      "category": "cust",
-      "name": "Air Conditioner Template",
-      "description": "Service Order :\nCustomer : \nContact :\nSecondary Contact : -\nLine ID : \nAddress : \nExpected Time : \nType : \n\n\nNoted : (หากลูกค้ามีการเปลี่ยนวันติดตั้งให้ใส่ลงด้วย)\n\nรายการสอบถาม\n1.มีแอร์เครื่องเก่าหรือไม่ (ขนาดกี่ BTU)(ใช้สารทำความเย็น R32 หรือไม่ )(เป็นท่อฝังหรือไม่)\n**หากเป็นจุดติดตั้งใหม่ ให้ลูกค้าเตรียมเมนไฟไว้**\n\n2.จุดติดตั้งคอยล์ร้อนและคอยล์เย็นอยู่ชั้นไหน\n\n- คอยล์ร้อนห่างจากพื้นกี่เมตร (หากความสูงเกิน 6 เมตร เราไม่สามารถติดตั้งได้)\n\n- คอยล์เย็นห่างจากฝ้ากี่เมตร (สำหรับรูท่อแอร์ที่มีอยู่แล้ว) (พื้นที่ว่างรวมประมาณ 50 เซนติเมตร)\n\n3.มีเซอร์กิตเบรกเกอร์ (Circuit Breaker) ที่สามารถใช้งานได้ทันทีหรือไม่\n\n4.จำเป็นต้องเจาะรูหรือไม่(รูเดิมเป็นของขนาดกี่ BTU)(หากใช้รูเดิมไม่ได้อาจจะต้องเจาะใหม่)(ความหนาของกำแพง)\n\n5.จำเป็นต้องเดินสายไฟ/ท่อร้อยสายเพิ่มเติมหรือไม่ (กรุณาบันทึกวิดีโอเพื่อยืนยัน)\n\n6.ระยะทางจาก เบรคเกอร์ ถึงตำแหน่งติดตั้งเครื่องปรับอากาศภายใน เท่าไร (ช่างจะเตรียมสายไฟไว้)\n\n7.สายไฟจำเป็นต้องเดินเข้าฝ้าเพดานหรือไม่ (บางบ้านเป็นตึกไม่มีฝ้า)\n\n8.จำเป็นต้องใช้รางครอบท่อ (Casing) หรือไ",
-      "color": null,
-      "bgColor": null,
-      "memberIds": [
-        "item_va0342il",
-        "item_5vit48ce",
-        "item_dwuijdc6",
-        "item_w2hsrmy3"
-      ]
-    },
-    {
-      "id": "group_vbr0kwqr",
-      "category": "cust",
-      "name": "Washing Machine Template",
-      "description": "Service Order / Customer / Contact / Line ID / Address / Expected Time / Type / Noted\n1) มีปลั๊กที่ใช้งานได้ มีสายกราวด์หรือไม่\n2) มีก๊อกน้ำใช้งานได้หรือต้องต่อท่อใหม่\n3) มีจุดน้ำทิ้งหรือไม่\n4) ติดต่อนิติก่อนเข้า\n5) ลูกค้าอยู่หน้างานหรือไม่\nหมายเหตุ: ติดตั้งระบบน้ำ/ไฟ ให้ถ่ายรูปลงกลุ่มทุกเคส",
-      "color": null,
-      "bgColor": null,
-      "memberIds": [
-        "item_29x8q7bh",
-        "item_n2tjk8zk",
-        "item_peymqs17"
-      ]
     }
   ],
   "layout": {
@@ -844,5 +778,75 @@ window.PCT_LATEST_SITE_DATA={
         ]
       }
     ]
-  }
+  },
+  "catalogGroups": [
+    {
+      "id": "group_6qbogfr5",
+      "category": "cat_129pbvny",
+      "name": "ที่อยู่จัดส่ง: รับสินค้าใหม่",
+      "description": "Warehouse C, 888/90, TIP 5, Bang Pla, Bang Phli, Samut Prakan 10540\nผู้ติดต่อ: K.Tik (ติ๊ก) +66-870744273\nLocation: https://maps.app.goo.gl/KeX8ncJuEwcmmexm8",
+      "color": null,
+      "bgColor": null,
+      "memberIds": [
+        "item_b7jc5pyq",
+        "item_jkc0aseq",
+        "item_wxynlbe3"
+      ]
+    },
+    {
+      "id": "group_9v1xffcr",
+      "category": "cat_o41isi5b",
+      "name": "Stock Consum Out 2026",
+      "description": "ใช้เช็คอุปกรณ์ที่เอาออกของอะเตา",
+      "color": null,
+      "bgColor": null,
+      "memberIds": [
+        "item_j0kw2gy4",
+        "item_wz68b5xy",
+        "item_4qpsdrd3",
+        "item_hbflrug5",
+        "item_w4n6s8n8"
+      ]
+    },
+    {
+      "id": "group_axieglkd",
+      "category": "people",
+      "name": "Staff Info",
+      "description": "บันทึกIncentive 2026",
+      "color": null,
+      "bgColor": null,
+      "memberIds": [
+        "item_46vso7jf",
+        "item_0adeqijk",
+        "item_tfzsawt4"
+      ]
+    },
+    {
+      "id": "group_7yvdzhgv",
+      "category": "cust",
+      "name": "Air Conditioner Template",
+      "description": "Service Order :\nCustomer : \nContact :\nSecondary Contact : -\nLine ID : \nAddress : \nExpected Time : \nType : \n\n\nNoted : (หากลูกค้ามีการเปลี่ยนวันติดตั้งให้ใส่ลงด้วย)\n\nรายการสอบถาม\n1.มีแอร์เครื่องเก่าหรือไม่ (ขนาดกี่ BTU)(ใช้สารทำความเย็น R32 หรือไม่ )(เป็นท่อฝังหรือไม่)\n**หากเป็นจุดติดตั้งใหม่ ให้ลูกค้าเตรียมเมนไฟไว้**\n\n2.จุดติดตั้งคอยล์ร้อนและคอยล์เย็นอยู่ชั้นไหน\n\n- คอยล์ร้อนห่างจากพื้นกี่เมตร (หากความสูงเกิน 6 เมตร เราไม่สามารถติดตั้งได้)\n\n- คอยล์เย็นห่างจากฝ้ากี่เมตร (สำหรับรูท่อแอร์ที่มีอยู่แล้ว) (พื้นที่ว่างรวมประมาณ 50 เซนติเมตร)\n\n3.มีเซอร์กิตเบรกเกอร์ (Circuit Breaker) ที่สามารถใช้งานได้ทันทีหรือไม่\n\n4.จำเป็นต้องเจาะรูหรือไม่(รูเดิมเป็นของขนาดกี่ BTU)(หากใช้รูเดิมไม่ได้อาจจะต้องเจาะใหม่)(ความหนาของกำแพง)\n\n5.จำเป็นต้องเดินสายไฟ/ท่อร้อยสายเพิ่มเติมหรือไม่ (กรุณาบันทึกวิดีโอเพื่อยืนยัน)\n\n6.ระยะทางจาก เบรคเกอร์ ถึงตำแหน่งติดตั้งเครื่องปรับอากาศภายใน เท่าไร (ช่างจะเตรียมสายไฟไว้)\n\n7.สายไฟจำเป็นต้องเดินเข้าฝ้าเพดานหรือไม่ (บางบ้านเป็นตึกไม่มีฝ้า)\n\n8.จำเป็นต้องใช้รางครอบท่อ (Casing) หรือไ",
+      "color": null,
+      "bgColor": null,
+      "memberIds": [
+        "item_va0342il",
+        "item_5vit48ce",
+        "item_dwuijdc6",
+        "item_w2hsrmy3"
+      ]
+    },
+    {
+      "id": "group_vbr0kwqr",
+      "category": "cust",
+      "name": "Washing Machine Template",
+      "description": "Service Order / Customer / Contact / Line ID / Address / Expected Time / Type / Noted\n1) มีปลั๊กที่ใช้งานได้ มีสายกราวด์หรือไม่\n2) มีก๊อกน้ำใช้งานได้หรือต้องต่อท่อใหม่\n3) มีจุดน้ำทิ้งหรือไม่\n4) ติดต่อนิติก่อนเข้า\n5) ลูกค้าอยู่หน้างานหรือไม่\nหมายเหตุ: ติดตั้งระบบน้ำ/ไฟ ให้ถ่ายรูปลงกลุ่มทุกเคส",
+      "color": null,
+      "bgColor": null,
+      "memberIds": [
+        "item_29x8q7bh",
+        "item_n2tjk8zk",
+        "item_peymqs17"
+      ]
+    }
+  ]
 };

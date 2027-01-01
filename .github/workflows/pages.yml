@@ -19,25 +19,17 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Verify JS syntax & manifest
+      - name: Verify template output
         run: |
-          node --check js/config.js
-          node --check js/api.js
-          node --check js/app.js
-          node --check js/views/crm.js
-          node --check extension/background.js
-          node --check extension/content-xms.js
-          node --check extension/content-feishu-crm.js
-          node -e "JSON.parse(require('fs').readFileSync('extension/manifest.json','utf8'))"
+          node verify.cjs
+          node verify-public-catalog.cjs
+          node verify-shared-catalog.cjs
       - uses: actions/configure-pages@v5
       - name: Prepare static website
         run: |
           mkdir _site
-          cp index.html _site/
-          cp -R css js data assets tools extension _site/
+          cp index.html download.html _site/
+          cp -R data tools demo downloads extension _site/
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

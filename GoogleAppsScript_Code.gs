@@ -239,18 +239,37 @@ function doPost(e) {
 /**
  * อ่านข้อมูลจาก Report!A:M
  */
+function findLastReportDateRow_(sheet) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return 1;
+  const colA = sheet.getRange(2, 1, lastRow - 1, 1).getDisplayValues();
+  for (let i = colA.length - 1; i >= 0; i--) {
+    if (clean_(colA[i][0])) return i + 2;
+  }
+  return 1;
+}
+
+function findLastReportProviderRow_(sheet, beforeRow) {
+  const limit = Math.min(sheet.getLastRow(), Math.max(2, beforeRow - 1));
+  if (limit < 2) return 0;
+  const colB = sheet.getRange(2, 2, limit - 1, 1).getDisplayValues();
+  for (let i = colB.length - 1; i >= 0; i--) {
+    if (clean_(colB[i][0])) return i + 2;
+  }
+  return 0;
+}
+
 function getReports(limit) {
   const sheet = getSheet_(CONFIG.SHEETS.REPORT);
   const lastRow = sheet.getLastRow();
   if (lastRow < 2) return [];
   limit = Math.min(1000, Math.max(1, Number(limit) || 365));
-  const startRow = Math.max(2, lastRow - limit + 1);
-  return sheet.getRange(startRow, 1, lastRow - startRow + 1, 13)
+  const rows = sheet.getRange(2, 1, lastRow - 1, 13)
     .getDisplayValues()
     .map(function (r, index) {
       return {
-        rowNumber: startRow + index,
-        date: normalizeDateString_(r[0]) || r[0],
+        rowNumber: index + 2,
+        date: normalizeDateString_(r[0]) || clean_(r[0]),
         serviceProvider: r[1],
         teamNumber: r[2],
         newOrder: r[3],
@@ -265,12 +284,14 @@ function getReports(limit) {
         remarks: r[12]
       };
     })
-    .filter(function (row) { return row.date || row.serviceProvider; });
+    .filter(function (row) { return Boolean(row.date); });
+  return rows.length > limit ? rows.slice(rows.length - limit) : rows;
 }
 
 /**
  * เพิ่มหรืออัปเดต Report โดยใช้ Date เป็นคีย์
- * เว็บเขียนเฉพาะ A, C:F, H, J:M และไม่แตะสูตรใน B, G, I
+ * - หากพบวันที่ซ้ำจะอัปเดตแถวเดิมทันที
+ * - หากเป็นวันใหม่จะเขียนต่อจากแถวสุดท้ายที่มี Date จริง (ไม่กระโดดข้ามแถวสูตรว่าง)
  */
 function saveReport(payload) {
   payload = payload || {};
@@ -285,9 +306,9 @@ function saveReport(payload) {
   try {
     const targetDate = Utilities.formatDate(date, CONFIG.TIME_ZONE, 'yyyy-MM-dd');
     let rowNumber = 0;
-    const lastRow = sheet.getLastRow();
-    if (lastRow >= 2) {
-      const keys = sheet.getRange(2, 1, lastRow - 1, 1).getDisplayValues();
+    const sheetLastRow = sheet.getLastRow();
+    if (sheetLastRow >= 2) {
+      const keys = sheet.getRange(2, 1, sheetLastRow - 1, 1).getDisplayValues();
       for (let i = 0; i < keys.length; i++) {
         if (normalizeDateString_(keys[i][0]) === targetDate) {
           rowNumber = i + 2;
@@ -297,11 +318,21 @@ function saveReport(payload) {
     }
     const isNewRow = !rowNumber;
     if (isNewRow) {
-      rowNumber = Math.max(2, lastRow + 1);
-      if (lastRow >= 2) {
-        copyReportAutomaticCell_(sheet, lastRow, rowNumber, 2, true);
-        copyReportFormula_(sheet, lastRow, rowNumber, 7);
-        copyReportFormula_(sheet, lastRow, rowNumber, 9);
+      const lastDateRow = findLastReportDateRow_(sheet);
+      rowNumber = Math.max(2, lastDateRow + 1);
+      if (!clean_(sheet.getRange(rowNumber, 2).getDisplayValue())) {
+        const providerRow = findLastReportProviderRow_(sheet, rowNumber);
+        if (providerRow >= 2) {
+          copyReportAutomaticCell_(sheet, providerRow, rowNumber, 2, true);
+        }
+      }
+      if (lastDateRow >= 2) {
+        if (!sheet.getRange(rowNumber, 7).getFormula()) {
+          copyReportFormula_(sheet, lastDateRow, rowNumber, 7);
+        }
+        if (!sheet.getRange(rowNumber, 9).getFormula()) {
+          copyReportFormula_(sheet, lastDateRow, rowNumber, 9);
+        }
       }
     }
 
