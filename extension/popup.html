@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCT Ops Helper v2.0</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">PX</div>
+      <div>
+        <div class="title">PCT Ops Helper</div>
+        <div class="sub" id="statusSub">XMS → Order Schedules → CRM → Feishu</div>
+      </div>
+    </div>
+    <div class="pill" id="countBadge">0</div>
+  </header>
+  <section class="bar">
+    <button type="button" class="btn primary" id="pushSheetBtn">⚡ สแกน &amp; ส่งเข้าชีท</button>
+    <button type="button" class="btn dark" id="openCrmBtn">เปิด CRM ↗</button>
+  </section>
+  <section class="opts">
+    <label><input type="checkbox" id="hourlyAutoToggle" checked /> ตรวจ XMS &amp; ลงชีททุก 1 ชม.</label>
+    <label><input type="checkbox" id="notifyToggle" checked /> แจ้งเตือน</label>
+  </section>
+  <section id="feishuReadyBox" class="fs-box" style="display:none;">
+    <div class="fs-info">
+      <strong>📋 พร้อมวาง Feishu (837dc7)</strong>
+      <div id="feishuReadySo" class="mono">-</div>
+    </div>
+    <div class="fs-btns">
+      <button type="button" class="mini green" id="openFeishuBtn">เปิด ↗</button>
+      <button type="button" class="mini" id="clearFeishuBtn">✕</button>
+    </div>
+  </section>
+  <main id="ordersList" class="list"></main>
+  <footer class="foot">
+    <span id="lastScanLabel">อัปเดตล่าสุด: —</span>
+    <button type="button" class="mini" id="openXmsBtn">เปิด XMS ↗</button>
+  </footer>
+  <script src="popup.js"></script>
+</body>
+</html>

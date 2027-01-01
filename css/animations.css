@@ -1,0 +1,203 @@
+/* ==========================================================================
+   PCT × Xiaomi Fleet Hub V2 — 60fps GPU-Accelerated Animations
+   Strictly animates compositor properties (transform, opacity) — zero jank!
+   ========================================================================== */
+
+@keyframes viewEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.996);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes cardRise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes drawerInRight {
+  from {
+    opacity: 0;
+    transform: translate3d(28px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes shimmerSweep {
+  from { transform: translate3d(-100%, 0, 0); }
+  to { transform: translate3d(100%, 0, 0); }
+}
+
+@keyframes pulseRing {
+  0% { transform: scale(0.85); opacity: 0.75; }
+  70% { transform: scale(1.9); opacity: 0; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+
+@keyframes barGrow {
+  from { transform: scaleY(0); opacity: 0.4; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+
+/* View Entrance */
+.view-enter {
+  animation: viewEnter var(--dur-med) var(--ease-spring) both;
+}
+
+/* Staggered Card Entrance (capped at 180ms total so it stays snappy) */
+.stagger-item {
+  animation: cardRise 260ms var(--ease-spring) both;
+  animation-delay: calc(min(var(--i, 0), 6) * 28ms);
+}
+
+/* Interactive Lift (compositor transform only) */
+.lift-hover {
+  transition: transform var(--dur-fast) var(--ease-spring),
+              border-color var(--dur-fast) ease,
+              background-color var(--dur-fast) ease;
+}
+.lift-hover:hover {
+  transform: translate3d(0, -2px, 0);
+}
+
+/* Tactile Press Feedback */
+.btn, .nav-item, .seg-btn, .cal-day, .icon-btn, .bottom-nav-btn {
+  transition: transform 120ms var(--ease-spring),
+              background-color var(--dur-fast) ease,
+              border-color var(--dur-fast) ease,
+              color var(--dur-fast) ease,
+              opacity var(--dur-fast) ease;
+}
+.btn:active, .icon-btn:active, .cal-day:active {
+  transform: scale(0.97);
+}
+
+/* Pure CSS Grid Accordion (smooth, zero height measurement jank) */
+.accordion-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 240ms var(--ease-spring);
+}
+.accordion-body > .accordion-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+.accordion-item.is-open .accordion-body {
+  grid-template-rows: 1fr;
+}
+.accordion-chevron {
+  transition: transform 220ms var(--ease-spring);
+}
+.accordion-item.is-open .accordion-chevron {
+  transform: rotate(180deg);
+}
+
+/* GPU-Accelerated Skeleton Shimmer */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-subtle);
+  border-radius: var(--radius-sm);
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 100%
+  );
+  animation: shimmerSweep 1.25s ease-in-out infinite;
+  will-change: transform;
+}
+[data-theme="midnight"] .skeleton::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 50%,
+    transparent 100%
+  );
+}
+
+/* Live Status Pulse Dot */
+.live-dot {
+  position: relative;
+  display: inline-flex;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+  flex-shrink: 0;
+}
+.live-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  color: var(--success);
+  animation: pulseRing 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+.live-dot.is-loading { background: var(--warning); }
+.live-dot.is-loading::after { color: var(--warning); }
+.live-dot.is-offline { background: var(--text-faint); }
+.live-dot.is-offline::after { animation: none; opacity: 0; }
+
+/* Bar Chart Smooth Grow */
+.chart-bar-rect {
+  transform-origin: bottom;
+  animation: barGrow 420ms var(--ease-spring) both;
+  animation-delay: calc(min(var(--i, 0), 16) * 18ms);
+}
+
+/* Respect User Accessibility Preference */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "manifest_version": 3,
+  "name": "PCT Ops Helper — XMS · Order Schedules · Feishu",
+  "short_name": "PCT Ops Helper",
+  "version": "2.0.0",
+  "description": "ตรวจ Order ใหม่จาก XMS อัตโนมัติทุก 1 ชม. บันทึกลง Order Schedules (กันซ้ำ SO) เชื่อมตรง PCT-CRM และวางข้อมูล 1 คลึกลง Feishu (837dc7)",
+  "icons": {
+    "48": "icons/icon128.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "PCT Ops Helper v2.0",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "48": "icons/icon128.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "permissions": [
+    "storage",
+    "notifications",
+    "tabs",
+    "alarms",
+    "clipboardWrite"
+  ],
+  "host_permissions": [
+    "https://sg2.asp.mi.com/*",
+    "https://mi-p.feishu.cn/*",
+    "https://script.google.com/*",
+    "https://script.googleusercontent.com/*",
+    "http://localhost:4173/*",
+    "http://127.0.0.1:4173/*",
+    "https://thadaaaaaaa.github.io/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://sg2.asp.mi.com/*"],
+      "js": ["content-xms.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "http://localhost:4173/*",
+        "http://127.0.0.1:4173/*",
+        "https://thadaaaaaaa.github.io/*"
+      ],
+      "js": ["content-crm-bridge.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://mi-p.feishu.cn/sheets/*"],
+      "js": ["content-feishu-crm.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
