@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "PCT Order & Upload Pic Feishu Helper (v3.2)",
+  "name": "PCT Order & Upload Pic Feishu Helper (v3.3)",
   "short_name": "PCT Helper",
-  "version": "3.2.0",
-  "description": "แถบข้าง Chrome Side Panel รวม 3 เครื่องมือ: (1) Capacity เช็ค & เทียบเลข Order จาก Feishu (2) XMS → Orders ปกติ/VIP (H=waiting, I=NO) (3) Upload Pic Feishu 18 ช่อง+รูป",
+  "version": "3.3.0",
+  "description": "Side Panel รวม 3 เครื่องมือ: เทียบเลข Order, XMS → Orders (ปกติ/VIP), และ Upload Pic Feishu (WHY0De)",
   "icons": {
     "48": "icon48.png",
     "128": "icon128.png"

@@ -254,18 +254,27 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       }
 
       // Technician Feishu (WHY0De)
-      if (msg.type === 'PCT_TOGGLE_TECH_PANEL') {
+      if (msg.type === 'PCT_TOGGLE_TECH_PANEL' || msg.type === 'PCT_TRIGGER_FEISHU_PASTE') {
         const tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-        const tab = tabs && tabs[0];
-        if (!tab || !tab.id || !/feishu\.cn|larkoffice\.com|larksuite\.com/i.test(String(tab.url || ''))) {
-          return sendResponse({ ok: false, error: 'กรุณาเปิดหน้า Feishu (WHY0De) ก่อนกดปุ่มนี้' });
+        let tab = tabs && tabs[0];
+        if (!tab || !/feishu\.cn|larkoffice\.com|larksuite\.com/i.test(String(tab.url || ''))) {
+          const fsTabs = await chrome.tabs.query({
+            url: ['https://*.feishu.cn/sheets/*', 'https://*.larkoffice.com/sheets/*', 'https://*.larksuite.com/sheets/*'],
+            lastFocusedWindow: true
+          });
+          if (fsTabs && fsTabs.length) tab = fsTabs[0];
         }
+        if (!tab || !tab.id || !/feishu\.cn|larkoffice\.com|larksuite\.com/i.test(String(tab.url || ''))) {
+          return sendResponse({ ok: false, error: 'กรุณาเปิดชีท Feishu (WHY0De) ก่อน' });
+        }
+        const actionType = msg.type === 'PCT_TRIGGER_FEISHU_PASTE' ? 'PCT_START_AUTO_PASTE' : 'PCT_TOGGLE_PANEL';
         try {
-          await chrome.tabs.sendMessage(tab.id, { type: 'PCT_TOGGLE_PANEL' });
+          await chrome.tabs.sendMessage(tab.id, { type: actionType });
           return sendResponse({ ok: true });
         } catch (_) {
           await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ['tech-page-hook.js'], world: 'MAIN' });
           await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['tech-feishu-content.js'] });
+          setTimeout(() => { chrome.tabs.sendMessage(tab.id, { type: actionType }).catch(() => {}); }, 350);
           return sendResponse({ ok: true, injected: true });
         }
       }

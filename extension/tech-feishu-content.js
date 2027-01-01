@@ -656,10 +656,26 @@
       const h = $('pct-panel').classList.contains('hidden');
       $('pct-panel').classList.toggle('hidden', !h);
       $('pct-fab').classList.toggle('hidden', h);
-    } else if (msg && msg.type === 'PCT_ACTIVE_CASE_UPDATED' && msg.packet) {
-      applyPacketToActiveCase(msg.packet);
+    } else if (msg && msg.type === 'PCT_ACTIVE_CASE_UPDATED') {
+      if (msg.packet) {
+        applyPacketToActiveCase(msg.packet);
+        $('pct-fab').classList.add('hidden');
+        $('pct-panel').classList.remove('hidden');
+      } else {
+        state.selectedJob = null;
+        state.cols = [];
+        renderBody();
+      }
+    } else if (msg && msg.type === 'PCT_START_AUTO_PASTE') {
       $('pct-fab').classList.add('hidden');
       $('pct-panel').classList.remove('hidden');
+      if (state.selectedJob && !state.autoPasting) {
+        pasteEntireRowOneClick();
+      } else if (!state.selectedJob) {
+        importCaseFromAdminClipboard().then(() => {
+          if (state.selectedJob && !state.autoPasting) pasteEntireRowOneClick();
+        });
+      }
     }
   });
 
