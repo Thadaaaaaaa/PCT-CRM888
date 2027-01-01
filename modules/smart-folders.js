@@ -1,15 +1,20 @@
 /* ==========================================================================
-   PCT Smart Folder Groups Module (modules/smart-folders.js)
+   PCT Smart Folder Groups & Minimal Card Enhancer (modules/smart-folders.js)
    - Preserves all 12 original categories & 57 cards (0 deletions!)
    - Auto-organizes scattered monthly/version/address cards into clean folders
-   - Adds 1-click "⚡ เปิดไฟล์ล่าสุด ↗" on folder cards
-   - Adds "⭐ ปักหมุด" (Pin to Top) & "📋 คัดลอก" on single cards
+   - Replaces raw URLs with crisp iOS source chips + single "เปิด ↗" button
+   - Deduplicates 4 copy buttons into 1 clean SVG copy icon + 1 pin star
    ========================================================================== */
 (function () {
   'use strict';
 
   const SMART_SEED_KEY = 'pctSmartFoldersSeed_v2';
   const PIN_STORAGE_KEY = 'pctPinnedCards_v1';
+
+  const SVG_COPY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  const SVG_CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+  const SVG_STAR = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+  const SVG_STAR_FILLED = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
 
   const SMART_GROUP_RULES = [
     {
@@ -30,14 +35,14 @@
       id: 'sg_wh_addresses',
       category: 'cat_129pbvny',
       name: 'ที่อยู่จัดส่งคลังสินค้า (Warehouse C / Return / DOA)',
-      description: 'รวมที่อยู่จัดส่งรับสินค้าใหม่ คืนสินค้า Return และคืนสินค้า DOA (กดคัดลอกได้ทันที)',
+      description: 'รวมที่อยู่จัดส่งรับสินค้าใหม่ คืนสินค้า Return และคืนสินค้า DOA',
       match: t => /ที่อยู่จัดส่ง/i.test(t)
     },
     {
       id: 'sg_kol_archive',
       category: 'cat_w4u74o7a',
       name: 'KOL Archive (V1–V4)',
-      description: 'ไฟล์นัดหมาย KOL เวอร์ชันเก่า V1–V4 (แยกเก็บจาก KOL V5 ปัจจุบัน)',
+      description: 'ไฟล์นัดหมาย KOL เวอร์ชันเก่า V1–V4',
       match: t => /youtuber.*\bV[1-4]\b/i.test(t)
     },
     {
@@ -58,7 +63,7 @@
       id: 'sg_report_sheets',
       category: 'claims',
       name: 'ลิงก์ชีทต้นฉบับ & รายงาน Xiaomi',
-      description: 'รวมชีท Daily Report, Cancel/Reschedule และ Report Dashboard จาก Xiaomi',
+      description: 'รวมชีท Daily Report, Cancel/Reschedule และ Report Dashboard',
       match: t => /daily\s*report|cancel\/reschedule|report\s*dashboard/i.test(t)
     }
   ];
@@ -76,6 +81,27 @@
     try {
       localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify(Array.from(set)));
     } catch (_) {}
+  }
+
+  function getSourceLabel(urlStr) {
+    try {
+      const u = new URL(urlStr);
+      const h = u.hostname.toLowerCase();
+      if (h.includes('docs.google.com')) {
+        if (u.pathname.includes('/spreadsheets')) return 'Google Sheets';
+        if (u.pathname.includes('/document')) return 'Google Docs';
+        if (u.pathname.includes('/forms')) return 'Google Forms';
+        return 'Google Docs';
+      }
+      if (h.includes('drive.google.com')) return 'Google Drive';
+      if (h.includes('feishu.cn') || h.includes('larksuite.com')) return 'Feishu';
+      if (h.includes('asp.mi.com')) return 'Xiaomi XMS';
+      if (h.includes('github.io')) return 'PCT Web';
+      if (h.includes('line.me')) return 'LINE';
+      return h.replace(/^www\./, '');
+    } catch (_) {
+      return 'ลิงก์ภายนอก';
+    }
   }
 
   function seedSmartFoldersOnce() {
@@ -123,10 +149,13 @@
     const val = String(text || '').trim();
     if (!val) return;
     const done = () => {
-      const old = btn.textContent;
-      btn.textContent = '✓ คัดลอกแล้ว';
-      setTimeout(() => { btn.textContent = old; }, 1200);
-      if (typeof showToast === 'function') showToast('คัดลอกข้อความเรียบร้อย');
+      btn.innerHTML = SVG_CHECK;
+      btn.classList.add('is-copied');
+      setTimeout(() => {
+        btn.innerHTML = SVG_COPY;
+        btn.classList.remove('is-copied');
+      }, 1200);
+      if (typeof showToast === 'function') showToast('คัดลอกแล้ว');
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(val).then(done).catch(() => {});
@@ -150,7 +179,7 @@
     const itemMap = new Map(DATA.map(it => [it.id, it]));
     const pinned = getPinnedSet();
 
-    // 1. Add 1-click "⚡ เปิดล่าสุด ↗" button on folder cards with URLs
+    // 1. Clean 1-click "เปิดล่าสุด ↗" pill on folder cards
     main.querySelectorAll('.cg-group-card[data-group-id]').forEach(cardEl => {
       if (cardEl.querySelector('.pct-folder-latest-btn')) return;
       const gId = cardEl.dataset.groupId;
@@ -171,13 +200,13 @@
       a.href = urlFn(latestWithUrl.url);
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
-      a.title = 'เปิดไฟล์ล่าสุด: ' + latestWithUrl.title;
-      a.textContent = '⚡ เปิดล่าสุด ↗';
+      a.title = 'เปิดล่าสุด: ' + latestWithUrl.title;
+      a.textContent = 'เปิดล่าสุด ↗';
       a.addEventListener('click', ev => ev.stopPropagation());
       cardEl.appendChild(a);
     });
 
-    // 2. Add Pin-to-Top (⭐) & Quick Copy (📋) to single cards, and float pinned cards first
+    // 2. Minimal iOS Single Cards: hide raw URL clutter, keep 1 Copy icon + 1 Pin star + 1 Open pill
     const rows = Array.from(main.querySelectorAll('.row-flex'));
     rows.forEach(row => {
       const cards = Array.from(row.querySelectorAll(':scope > .card[data-id]'));
@@ -189,29 +218,37 @@
         const isPinned = pinned.has(id);
         cardEl.classList.toggle('pct-is-pinned', isPinned);
 
+        const cleanUrl = (item.url && /^https?:\/\//i.test(String(item.url).trim()))
+          ? String(item.url).trim()
+          : '';
+
+        // Replace ugly raw URL text with crisp source chip
+        const rawLink = cardEl.querySelector('a.link');
+        if (rawLink && cleanUrl) {
+          rawLink.classList.add('pct-url-clean');
+          if (!cardEl.querySelector('.pct-source-chip')) {
+            const chip = document.createElement('a');
+            chip.className = 'pct-source-chip';
+            chip.href = cleanUrl;
+            chip.target = '_blank';
+            chip.rel = 'noopener noreferrer';
+            chip.textContent = getSourceLabel(cleanUrl);
+            rawLink.insertAdjacentElement('afterend', chip);
+          }
+        }
+
         if (!cardEl.querySelector('.pct-card-quick-tools')) {
           const footer = cardEl.querySelector('.card-footer') || cardEl;
           const wrap = document.createElement('span');
           wrap.className = 'pct-card-quick-tools';
 
-          if (item.desc && String(item.desc).trim().length >= 8) {
-            const cBtn = document.createElement('button');
-            cBtn.type = 'button';
-            cBtn.className = 'pct-qcopy-btn';
-            cBtn.textContent = '📋 คัดลอก';
-            cBtn.title = 'คัดลอกเนื้อหาการ์ดนี้ทันที';
-            cBtn.addEventListener('click', ev => {
-              ev.stopPropagation();
-              copyQuick([item.title, item.desc, item.url].filter(Boolean).join('\n'), cBtn);
-            });
-            wrap.appendChild(cBtn);
-          }
-
+          // Single Pin Star icon
           const pBtn = document.createElement('button');
           pBtn.type = 'button';
-          pBtn.className = 'pct-pin-btn' + (isPinned ? ' is-pinned' : '');
-          pBtn.textContent = isPinned ? '⭐ ปักหมุดแล้ว' : '☆ ปักหมุด';
-          pBtn.title = 'ปักหมุดการ์ดนี้ไว้แถวบนสุดของหมวด';
+          pBtn.className = 'pct-icon-pill' + (isPinned ? ' is-pinned' : '');
+          pBtn.innerHTML = isPinned ? SVG_STAR_FILLED : SVG_STAR;
+          pBtn.title = isPinned ? 'เลิกปักหมุด' : 'ปักหมุดไว้ด้านบน';
+          pBtn.setAttribute('aria-label', pBtn.title);
           pBtn.addEventListener('click', ev => {
             ev.stopPropagation();
             const next = getPinnedSet();
@@ -221,6 +258,35 @@
             if (typeof window.render === 'function') window.render();
           });
           wrap.appendChild(pBtn);
+
+          // Single Copy icon (copies URL if link card, otherwise full text)
+          const copyPayload = cleanUrl || [item.title, item.desc].filter(Boolean).join('\n');
+          if (copyPayload) {
+            const cBtn = document.createElement('button');
+            cBtn.type = 'button';
+            cBtn.className = 'pct-icon-pill';
+            cBtn.innerHTML = SVG_COPY;
+            cBtn.title = cleanUrl ? 'คัดลอกลิงก์' : 'คัดลอกข้อความ';
+            cBtn.setAttribute('aria-label', cBtn.title);
+            cBtn.addEventListener('click', ev => {
+              ev.stopPropagation();
+              copyQuick(copyPayload, cBtn);
+            });
+            wrap.appendChild(cBtn);
+          }
+
+          // Primary Open button (only when URL exists)
+          if (cleanUrl) {
+            const openA = document.createElement('a');
+            openA.className = 'pct-open-pill';
+            openA.href = cleanUrl;
+            openA.target = '_blank';
+            openA.rel = 'noopener noreferrer';
+            openA.textContent = 'เปิด ↗';
+            openA.addEventListener('click', ev => ev.stopPropagation());
+            wrap.appendChild(openA);
+          }
+
           footer.appendChild(wrap);
         }
       });

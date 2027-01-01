@@ -2,9 +2,7 @@
    PCT Modular Tab Dock (modules/tab-dock.js)
    - Plug-and-Play Tab Registry: window.PCTModule
    - Standalone Single-Tab URL Mode: ?standalone=claims#claims (or any tabId)
-   - Per-Tab Toolbar: [+ สร้างโฟรเดอร์] [🔗 ลิงก์เฉพาะแท็บนี้] [📤 Export แท็บ]
-                      [📥 Import แท็บ] [📦 โครงเปล่าให้ทีมอื่น]
-   - On Report (#claims): [⚙️ ตั้งค่าแหล่งข้อมูล Report] for zero-code reuse
+   - Compact iOS "•••" Banner Popover + Consolidated Settings Menu Wiring
    ========================================================================== */
 (function () {
   'use strict';
@@ -12,12 +10,13 @@
   const registry = new Map();
   let standaloneTabId = null;
 
+  const SVG_MORE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+
   function detectStandaloneMode() {
     try {
       const qs = new URLSearchParams(location.search);
       const st = (qs.get('standalone') || qs.get('module') || '').trim();
-      if (!st) return null;
-      return st;
+      return st || null;
     } catch (_) {
       return null;
     }
@@ -41,10 +40,10 @@
       ribbon.id = 'pctStandaloneRibbon';
       ribbon.className = 'pct-standalone-ribbon';
       ribbon.innerHTML = `
-        <div><strong>🧩 โหมดแท็บเดี่ยว (Standalone):</strong> ${cat ? (cat.icon || '') + ' ' + cat.name : standaloneTabId}</div>
+        <div><strong>โหมดแท็บเดี่ยว:</strong> ${cat ? cat.name : standaloneTabId}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" id="pctSaExportBtn">📤 ส่งออกแท็บนี้ (.json)</button>
-          <a href="${location.pathname}#${encodeURIComponent(standaloneTabId)}">← เปิดโหมดเต็มทุกหมวด</a>
+          <button type="button" id="pctSaExportBtn">Export แท็บนี้</button>
+          <a href="${location.pathname}#${encodeURIComponent(standaloneTabId)}">เปิดโหมดเต็ม</a>
         </div>
       `;
       const mainCol = document.querySelector('.main-col') || document.body;
@@ -69,6 +68,14 @@
     return `${base}?standalone=${encodeURIComponent(tabId)}#${encodeURIComponent(tabId)}`;
   }
 
+  function copyStandaloneUrl(tabId) {
+    const id = tabId || (typeof activeCategory !== 'undefined' ? activeCategory : '');
+    if (!id) return;
+    const url = buildStandaloneUrl(id);
+    navigator.clipboard?.writeText(url).catch(() => {});
+    if (typeof showToast === 'function') showToast('คัดลอกลิงก์เฉพาะแท็บนี้แล้ว');
+  }
+
   function exportTabJson(tabId) {
     const id = tabId || (typeof activeCategory !== 'undefined' ? activeCategory : '');
     const cat = (typeof CATS !== 'undefined' ? CATS.find(c => c.id === id) : null);
@@ -83,7 +90,7 @@
       schema: 'pct-modular-tab-v1',
       exportedAt: new Date().toISOString(),
       standaloneUrl: buildStandaloneUrl(id),
-      tab: { id: cat.id, name: cat.name, icon: cat.icon || '📁', color: cat.color || '#FF6900', desc: cat.desc || '' },
+      tab: { id: cat.id, name: cat.name, icon: cat.icon || '📁', color: cat.color || '#007AFF', desc: cat.desc || '' },
       items,
       catalogGroups: groups
     };
@@ -94,27 +101,27 @@
       };
     }
     downloadJsonFile(payload, `pct-tab-${id}.json`);
-    if (typeof showToast === 'function') showToast(`ส่งออกแท็บ "${cat.name}" เป็นไฟล์ Template (.json) แล้ว`);
+    if (typeof showToast === 'function') showToast(`ส่งออกแท็บ "${cat.name}" แล้ว`);
   }
 
   function exportBlankHubTemplate() {
     if (typeof CATS === 'undefined') return;
     const blankCats = CATS
       .filter(c => typeof isManagerCategory !== 'function' || !isManagerCategory(c.id))
-      .map(c => ({ id: c.id, name: c.name, icon: c.icon || '📁', color: c.color || '#FF6900', desc: c.desc || '' }));
+      .map(c => ({ id: c.id, name: c.name, icon: c.icon || '📁', color: c.color || '#007AFF', desc: c.desc || '' }));
     const blankGroups = (typeof CATALOG_GROUPS !== 'undefined' ? CATALOG_GROUPS : [])
       .filter(g => typeof isManagerCategory !== 'function' || !isManagerCategory(g.category))
       .map(g => ({ id: g.id, category: g.category, name: g.name, description: g.description || '', memberIds: [] }));
     const payload = {
       schema: 'pct-blank-hub-template-v1',
       exportedAt: new Date().toISOString(),
-      note: 'โครงที่วางแท็บและโฟรเดอร์เปล่า (ล้างลิงก์ภายในออกทั้งหมดแล้ว) พร้อมให้ทีมอื่นนำไปใส่ลิงก์ของตัวเอง',
+      note: 'โครงสร้างแท็บและโฟรเดอร์เปล่า (ล้างลิงก์ภายในออกทั้งหมดแล้ว)',
       categories: blankCats,
       catalogGroups: blankGroups,
       items: []
     };
     downloadJsonFile(payload, 'pct-blank-hub-template.json');
-    if (typeof showToast === 'function') showToast('ส่งออกโครงสร้างเปล่า (Blank Hub Template) เรียบร้อย');
+    if (typeof showToast === 'function') showToast('ส่งออกโครงเปล่าเรียบร้อย');
   }
 
   function importTabJsonFromFile() {
@@ -129,7 +136,7 @@
         if (parsed.schema === 'pct-modular-tab-v1' && parsed.tab) {
           const t = parsed.tab;
           const newCatId = CATS.some(c => c.id === t.id) ? (t.id + '_' + Date.now().toString(36).slice(-4)) : t.id;
-          CATS.push({ id: newCatId, name: t.name + (newCatId !== t.id ? ' (Imported)' : ''), icon: t.icon || '📁', color: t.color || '#FF6900', desc: t.desc || '' });
+          CATS.push({ id: newCatId, name: t.name + (newCatId !== t.id ? ' (Imported)' : ''), icon: t.icon || '📁', color: t.color || '#007AFF', desc: t.desc || '' });
           const idMap = {};
           (parsed.items || []).forEach(it => {
             const nid = 'imp_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
@@ -149,7 +156,7 @@
           activeCategory = newCatId;
           if (typeof saveAll === 'function') saveAll();
           if (typeof window.render === 'function') window.render();
-          if (typeof showToast === 'function') showToast(`นำเข้าแท็บ "${t.name}" เรียบร้อย!`);
+          if (typeof showToast === 'function') showToast(`นำเข้าแท็บ "${t.name}" เรียบร้อย`);
         } else {
           if (typeof showToast === 'function') showToast('ไฟล์ JSON ไม่ใช่รูปแบบ PCT Tab Template');
         }
@@ -163,7 +170,7 @@
   function openReportSourceSettings() {
     const curUrl = (typeof SHEET_CONFIG !== 'undefined' && (SHEET_CONFIG.url || SHEET_CONFIG.scriptUrl)) || '';
     const next = window.prompt(
-      '⚙️ ตั้งค่าลิงก์ Google Apps Script Web App (/exec) สำหรับหน้า Report (#claims):\n(วาง URL ใหม่เมื่อต้องการเปลี่ยนไปเชื่อมชีท Report ของทีมอื่น)',
+      'ตั้งค่าลิงก์ Google Apps Script Web App (/exec) สำหรับหน้า Report:',
       curUrl
     );
     if (next === null) return;
@@ -176,55 +183,112 @@
     }
   }
 
-  function injectModularToolbar() {
+  function closeAllMorePopovers() {
+    document.querySelectorAll('.pct-more-popover.open').forEach(p => {
+      p.classList.remove('open');
+      const btn = p.previousElementSibling;
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  function injectBannerMoreMenu() {
     const main = document.getElementById('main');
     if (!main || typeof activeCategory === 'undefined') return;
     const banner = main.querySelector('.page-banner') || main.querySelector('.pct-report-header');
-    if (!banner || banner.querySelector('.pct-mod-bar')) return;
+    if (!banner || banner.querySelector('.pct-banner-more-wrap')) return;
 
     const tabId = activeCategory;
-    const bar = document.createElement('div');
-    bar.className = 'pct-mod-bar';
+    const wrap = document.createElement('div');
+    wrap.className = 'pct-banner-more-wrap';
 
-    const mkBtn = (label, cls, onClick, title) => {
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'pct-more-trigger';
+    trigger.setAttribute('aria-label', 'ตัวเลือกเพิ่มเติม');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.title = 'ตัวเลือกเพิ่มเติม';
+    trigger.innerHTML = SVG_MORE;
+
+    const pop = document.createElement('div');
+    pop.className = 'pct-more-popover';
+    pop.setAttribute('role', 'menu');
+
+    const addItem = (label, onClick) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'pct-mod-btn' + (cls ? ' ' + cls : '');
+      b.className = 'pct-more-item';
       b.textContent = label;
-      if (title) b.title = title;
-      b.addEventListener('click', onClick);
-      return b;
+      b.addEventListener('click', ev => {
+        ev.stopPropagation();
+        closeAllMorePopovers();
+        onClick();
+      });
+      pop.appendChild(b);
     };
 
-    // 1. Direct "+ สร้างโฟรเดอร์กลุ่ม" button
+    const addSep = () => {
+      const d = document.createElement('div');
+      d.className = 'pct-more-sep';
+      pop.appendChild(d);
+    };
+
     if (window.PCTCatalogGroups && typeof window.PCTCatalogGroups.create === 'function') {
-      bar.appendChild(mkBtn('📁 + สร้างโฟรเดอร์กลุ่ม', 'is-primary', () => {
-        window.PCTCatalogGroups.create(tabId, null);
-      }, 'สร้างโฟรเดอร์รวมลิงก์ในหมวดนี้ทันที'));
+      addItem('สร้างโฟรเดอร์กลุ่ม', () => window.PCTCatalogGroups.create(tabId, null));
     }
-
-    // 2. Copy Standalone Tab Link
-    bar.appendChild(mkBtn('🔗 ลิงก์เฉพาะแท็บนี้', '', () => {
-      const url = buildStandaloneUrl(tabId);
-      navigator.clipboard?.writeText(url).catch(() => {});
-      if (typeof showToast === 'function') showToast('คัดลอกลิงก์เปิดเฉพาะแท็บนี้แล้ว (ซ่อนเมนูอื่นอัตโนมัติ)');
-    }, 'คัดลอกลิงก์โหมด Standalone สำหรับแชร์เฉพาะแท็บนี้ให้ทีมอื่น'));
-
-    // 3. Export this tab as reusable JSON module
-    bar.appendChild(mkBtn('📤 Export แท็บนี้', '', () => exportTabJson(tabId), 'ส่งออกแท็บและโฟรเดอร์นี้เป็นไฟล์ .json'));
-
-    // 4. Import tab JSON
-    bar.appendChild(mkBtn('📥 Import แท็บ', '', importTabJsonFromFile, 'นำเข้าแท็บจากไฟล์ .json'));
-
-    // 5. Export Blank Hub Template
-    bar.appendChild(mkBtn('📦 โครงเปล่าให้ทีมอื่น', '', exportBlankHubTemplate, 'ส่งออกโครงที่วางแท็บเปล่า (ล้างลิงก์ภายใน) ให้คนอื่นนำไปใช้ต่อ'));
-
-    // 6. On Report (#claims): Data Source Config button
+    addItem('คัดลอกลิงก์เฉพาะแท็บนี้', () => copyStandaloneUrl(tabId));
+    addSep();
+    addItem('Export แท็บนี้ (.json)', () => exportTabJson(tabId));
+    addItem('Import แท็บ (.json)', () => importTabJsonFromFile());
     if (tabId === 'claims') {
-      bar.appendChild(mkBtn('⚙️ แหล่งข้อมูล Report', '', openReportSourceSettings, 'เปลี่ยนลิงก์ Apps Script / ชีท Report สำหรับใช้กับทีมอื่น'));
+      addSep();
+      addItem('แหล่งข้อมูล Report', () => openReportSourceSettings());
     }
 
-    banner.appendChild(bar);
+    // Trigger existing edit-category action if present in hidden right-actions
+    const legacyEditBtn = banner.querySelector('.right-actions button');
+    if (legacyEditBtn && /แก้ไขหมวดหมู่/.test(legacyEditBtn.textContent || '')) {
+      addSep();
+      addItem('แก้ไขหมวดหมู่', () => legacyEditBtn.click());
+    }
+
+    trigger.addEventListener('click', ev => {
+      ev.stopPropagation();
+      const willOpen = !pop.classList.contains('open');
+      closeAllMorePopovers();
+      if (willOpen) {
+        pop.classList.add('open');
+        trigger.setAttribute('aria-expanded', 'true');
+      }
+    });
+
+    wrap.appendChild(trigger);
+    wrap.appendChild(pop);
+    banner.appendChild(wrap);
+  }
+
+  function wireSettingsMenu() {
+    const closeTopMenu = () => {
+      const m = document.getElementById('topbarMenu');
+      const b = document.getElementById('topbarMoreBtn');
+      if (m) m.classList.remove('open');
+      if (b) b.setAttribute('aria-expanded', 'false');
+    };
+    document.getElementById('menuShareTabBtn')?.addEventListener('click', () => {
+      closeTopMenu();
+      copyStandaloneUrl();
+    });
+    document.getElementById('menuExportTabBtn')?.addEventListener('click', () => {
+      closeTopMenu();
+      exportTabJson();
+    });
+    document.getElementById('menuImportTabBtn')?.addEventListener('click', () => {
+      closeTopMenu();
+      importTabJsonFromFile();
+    });
+    document.getElementById('menuBlankTemplateBtn')?.addEventListener('click', () => {
+      closeTopMenu();
+      exportBlankHubTemplate();
+    });
   }
 
   function registerTab(def) {
@@ -233,18 +297,21 @@
 
   function bootTabDock() {
     applyStandaloneModeIfRequested();
+    wireSettingsMenu();
+    document.addEventListener('click', closeAllMorePopovers);
+
     const prevRender = window.render;
     if (typeof prevRender === 'function') {
       window.render = function () {
         const out = prevRender.apply(this, arguments);
-        injectModularToolbar();
+        injectBannerMoreMenu();
         return out;
       };
     }
     if (standaloneTabId && typeof window.render === 'function') {
       window.render();
     } else {
-      injectModularToolbar();
+      injectBannerMoreMenu();
     }
   }
 
@@ -258,6 +325,7 @@
     registerTab,
     getTabs: () => Array.from(registry.values()),
     openStandaloneUrl: buildStandaloneUrl,
+    copyStandaloneUrl,
     exportTabJson,
     exportBlankHubTemplate,
     importTabJson: importTabJsonFromFile,
