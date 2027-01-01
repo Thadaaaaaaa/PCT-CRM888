@@ -58,11 +58,28 @@ body::before {
 
 /* ---------- Sidebar: macOS Translucent Vibrancy ---------- */
 .sidebar {
-  background: rgba(248, 248, 250, 0.92) !important;
+  background: rgba(248, 248, 250, 0.94) !important;
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   border-right: 1px solid var(--ios-line) !important;
   box-shadow: none !important;
+  color: var(--ios-ink) !important;
+}
+
+.sidebar .sidebar-brand .txt,
+.sidebar .sidebar-brand .txt strong {
+  color: var(--ios-ink) !important;
+}
+
+.sidebar .sidebar-brand .txt small {
+  color: var(--ios-muted) !important;
+}
+
+.sidebar .sidebar-collapse-btn,
+.sidebar button[id*="collapse"] {
+  background: var(--ios-surface) !important;
+  color: var(--ios-muted) !important;
+  border: 1px solid var(--ios-line-strong) !important;
 }
 
 .sidebar-brand {
@@ -422,11 +439,16 @@ body::before {
   background: var(--ios-surface) !important;
   border: 1px solid var(--ios-line) !important;
   border-top: 1px solid var(--ios-line) !important;
+  border-left: 1px solid var(--ios-line) !important;
   border-radius: 16px !important;
   padding: 16px 18px !important;
   min-height: 148px !important;
   box-shadow: var(--ios-shadow-sm) !important;
   transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease !important;
+}
+
+.card::before {
+  display: none !important;
 }
 
 .card:hover {
@@ -459,7 +481,7 @@ body::before {
 }
 
 .card .desc-wrap {
-  max-height: 44px !important;
+  max-height: 68px !important;
 }
 
 .card .desc-wrap.expanded {
@@ -532,7 +554,9 @@ body::before {
   gap: 8px !important;
 }
 
-.card .editor-tag {
+.card .editor-tag,
+.card .card-footer > span:not(.pct-card-quick-tools),
+.card .card-footer > small {
   display: none !important;
 }
 
@@ -614,8 +638,21 @@ body::before {
   position: relative;
   border-radius: 16px !important;
   border: 1px solid var(--ios-line) !important;
+  border-left: 1px solid var(--ios-line) !important;
   background: var(--ios-surface) !important;
   box-shadow: var(--ios-shadow-sm) !important;
+  padding-bottom: 48px !important;
+}
+
+.cg-group-card::before {
+  display: none !important;
+}
+
+/* Prevent legacy "เปิดกลุ่ม →" from overlapping our "เปิดล่าสุด ↗" button */
+.cg-group-card .cg-group-open,
+.cg-group-card .cg-group-footer .cg-open-label,
+.cg-group-card .cg-group-foot-right {
+  display: none !important;
 }
 
 .cg-group-card:hover {
