@@ -4,6 +4,7 @@
   const DEFAULT_GID = '1526247490';
   const ORDERS_GID = '1970745420';
   const STORAGE_CFG = 'pct_helper_cfg_v3';
+  const STORAGE_CHECKS = 'pct_helper_checks_v4';
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s)
@@ -15,6 +16,8 @@
     activeTab: 'capacity',
     dates: [],
     casesByDate: {},
+    checks: {},
+    filter: 'all',
     today: '',
     selectedDate: '',
     search: '',
@@ -22,6 +25,7 @@
     dateQuery: '',
     lastCopiedSo: '',
     lastBulkMissing: [],
+    lastBulkMatchedIds: [],
     activeTechSo: ''
   };
 
@@ -33,29 +37,48 @@
   function sendBg(msg) {
     return new Promise(resolve => {
       chrome.runtime.sendMessage(msg, resp => {
-        if (chrome.runtime.lastError) {
-          resolve({ ok: false, error: chrome.runtime.lastError.message });
-        } else {
-          resolve(resp || { ok: false, error: 'No response' });
-        }
+        if (chrome.runtime.lastError) resolve({ ok: false, error: chrome.runtime.lastError.message });
+        else resolve(resp || { ok: false, error: 'No response' });
       });
     });
   }
 
-  async function loadConfig() {
+  async function loadSavedState() {
     try {
-      const r = await chrome.storage.local.get([STORAGE_CFG]);
+      const r = await chrome.storage.local.get([STORAGE_CFG, STORAGE_CHECKS]);
       if (r && r[STORAGE_CFG]) {
         if (r[STORAGE_CFG].sheetId) state.sheetId = r[STORAGE_CFG].sheetId;
         if (r[STORAGE_CFG].gid) state.gid = r[STORAGE_CFG].gid;
+      }
+      if (r && r[STORAGE_CHECKS] && typeof r[STORAGE_CHECKS] === 'object') {
+        state.checks = r[STORAGE_CHECKS];
       }
     } catch (_) {}
   }
 
   async function saveConfig() {
-    try {
-      await chrome.storage.local.set({ [STORAGE_CFG]: { sheetId: state.sheetId, gid: state.gid } });
-    } catch (_) {}
+    try { await chrome.storage.local.set({ [STORAGE_CFG]: { sheetId: state.sheetId, gid: state.gid } }); } catch (_) {}
+  }
+
+  async function saveChecks() {
+    try { await chrome.storage.local.set({ [STORAGE_CHECKS]: state.checks }); } catch (_) {}
+  }
+
+  function getCheckBucketKey(isoDate) {
+    return `${state.sheetId}:${isoDate}`;
+  }
+
+  function isChecked(isoDate, caseId) {
+    const b = state.checks[getCheckBucketKey(isoDate)];
+    return Boolean(b && b[caseId]);
+  }
+
+  async function setChecked(isoDate, caseId, val) {
+    const k = getCheckBucketKey(isoDate);
+    if (!state.checks[k]) state.checks[k] = {};
+    if (val) state.checks[k][caseId] = true;
+    else delete state.checks[k][caseId];
+    await saveChecks();
   }
 
   function parseSheetUrl(url) {
@@ -65,7 +88,7 @@
     return { sheetId: mId ? mId[1] : '', gid: mGid ? mGid[1] : '' };
   }
 
-  // ---------- TAB 1: Minimal Date Picker + Bulk Order Compare ----------
+  // ---------- TAB 1: Date Picker + Checkboxes + Bulk Order Compare ----------
   function getDateIdx(iso) {
     return state.dates.findIndex(d => d.date === iso);
   }
@@ -78,8 +101,12 @@
     }
     if ($('btn-prev-date')) $('btn-prev-date').disabled = idx <= 0;
     if ($('btn-next-date')) $('btn-next-date').disabled = idx === -1 || idx >= state.dates.length - 1;
-    const cnt = (state.casesByDate[state.selectedDate] || []).length;
-    if ($('day-count-label')) $('day-count-label').textContent = `${cnt} เคสในวันนี้`;
+
+    const dayItems = state.casesByDate[state.selectedDate] || [];
+    const checkedCnt = dayItems.filter(it => isChecked(state.selectedDate, it.id)).length;
+    if ($('day-count-label')) $('day-count-label').textContent = `เช็คแล้ว ${checkedCnt}/${dayItems.length}`;
+    if ($('flt-all')) $('flt-all').classList.toggle('active', state.filter === 'all');
+    if ($('flt-unchecked')) $('flt-unchecked').classList.toggle('active', state.filter === 'unchecked');
     renderDateDropdown();
   }
 
@@ -94,20 +121,14 @@
       const lbl = window.OrderCapacityParser.formatDateLabel(d.date).toLowerCase();
       return lbl.includes(q) || d.date.includes(q);
     });
-    if (!list.length) {
-      dd.innerHTML = '<div class="date-opt-empty">ไม่พบวันที่</div>';
-      return;
-    }
+    if (!list.length) { dd.innerHTML = '<div class="date-opt-empty">ไม่พบวันที่</div>'; return; }
     dd.innerHTML = list.slice(0, 60).map(d => {
       const lbl = window.OrderCapacityParser.formatDateLabel(d.date);
       const sel = d.date === state.selectedDate ? ' selected' : '';
       return `<div class="date-opt${sel}" data-date="${esc(d.date)}"><span>${esc(lbl)}</span><span class="date-opt-count ${d.count ? 'has-cases' : ''}">${d.count}</span></div>`;
     }).join('');
     dd.querySelectorAll('.date-opt').forEach(el => {
-      el.onmousedown = (e) => {
-        e.preventDefault();
-        selectDate(el.dataset.date);
-      };
+      el.onmousedown = (e) => { e.preventDefault(); selectDate(el.dataset.date); };
     });
   }
 
@@ -122,7 +143,10 @@
   }
 
   function getFilteredCases() {
-    const items = (state.casesByDate[state.selectedDate] || []).slice();
+    let items = (state.casesByDate[state.selectedDate] || []).slice();
+    if (state.filter === 'unchecked') {
+      items = items.filter(it => !isChecked(state.selectedDate, it.id));
+    }
     const q = state.search.trim().toLowerCase();
     if (!q) return items;
     return items.filter(it =>
@@ -139,17 +163,29 @@
       el.innerHTML = '<div class="empty-state">ไม่มีรายการ</div>';
       return;
     }
-    el.innerHTML = list.map((it, idx) => `
-      <div class="case-card ${state.lastCopiedSo === it.so ? 'copied' : ''}" style="padding:7px 9px;">
-        <div class="row between" style="gap:6px;">
-          <div class="row" style="gap:6px;min-width:0;flex:1;">
-            <span class="seq-num">${idx + 1}</span>
-            <button type="button" class="so-btn" data-copy-so="${esc(it.so)}">${esc(it.so)}</button>
+    el.innerHTML = list.map((it, idx) => {
+      const chk = isChecked(state.selectedDate, it.id);
+      return `
+        <div class="case-card ${chk ? 'checked' : ''} ${state.lastCopiedSo === it.so ? 'copied' : ''}" style="padding:7px 9px;">
+          <div class="row between" style="gap:6px;flex-wrap:nowrap;">
+            <div class="row" style="gap:6px;min-width:0;flex:1;flex-wrap:nowrap;">
+              <input type="checkbox" class="case-chk" data-chk-id="${esc(it.id)}" ${chk ? 'checked' : ''} />
+              <span class="seq-num">${idx + 1}</span>
+              <button type="button" class="so-btn" data-copy-so="${esc(it.so)}">${esc(it.so)}</button>
+            </div>
+            <span style="font-size:11px;color:#475569;max-width:105px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(it.customer || '')}</span>
           </div>
-          <span style="font-size:11px;color:#475569;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(it.customer || '')}</span>
         </div>
-      </div>
-    `).join('');
+      `;
+    }).join('');
+
+    el.querySelectorAll('[data-chk-id]').forEach(cb => {
+      cb.onchange = async () => {
+        await setChecked(state.selectedDate, cb.dataset.chkId, cb.checked);
+        renderDateControls();
+        renderList();
+      };
+    });
 
     el.querySelectorAll('[data-copy-so]').forEach(btn => {
       btn.onclick = () => {
@@ -186,27 +222,48 @@
   function runBulkCompare() {
     const resEl = $('bulk-result');
     const copyMissBtn = $('btn-bulk-copy-miss');
+    const tickMatchBtn = $('btn-bulk-tick-match');
     if (!resEl) return;
     const pasted = parsePastedOrderNumbers($('inp-bulk-so') ? $('inp-bulk-so').value : '');
     if (!pasted.length) {
       resEl.classList.add('hidden');
       resEl.innerHTML = '';
       if (copyMissBtn) copyMissBtn.classList.add('hidden');
+      if (tickMatchBtn) tickMatchBtn.classList.add('hidden');
       state.lastBulkMissing = [];
+      state.lastBulkMatchedIds = [];
       return;
     }
 
-    const dayCases = (state.casesByDate[state.selectedDate] || []);
-    const daySet = new Set();
+    const dayCases = state.casesByDate[state.selectedDate] || [];
+    const codeToIds = new Map();
     dayCases.forEach(c => {
-      if (c && c.so) daySet.add(String(c.so).trim().toUpperCase());
-      (String((c && c.rawText) || '').match(/\bASTH\d{10,20}\b/gi) || []).forEach(x => daySet.add(x.toUpperCase()));
+      const addCode = (code) => {
+        if (!code) return;
+        const u = code.toUpperCase();
+        if (!codeToIds.has(u)) codeToIds.set(u, []);
+        codeToIds.get(u).push(c.id);
+      };
+      if (c && c.so) addCode(String(c.so).trim());
+      (String((c && c.rawText) || '').match(/\bASTH\d{10,20}\b/gi) || []).forEach(addCode);
     });
 
-    const missing = pasted.filter(code => !daySet.has(code));
+    const missing = [];
+    const matchedIds = new Set();
+    pasted.forEach(code => {
+      if (codeToIds.has(code)) {
+        codeToIds.get(code).forEach(id => matchedIds.add(id));
+      } else {
+        missing.push(code);
+      }
+    });
+
     const matched = pasted.length - missing.length;
     state.lastBulkMissing = missing;
+    state.lastBulkMatchedIds = Array.from(matchedIds);
     resEl.classList.remove('hidden');
+
+    if (tickMatchBtn) tickMatchBtn.classList.toggle('hidden', state.lastBulkMatchedIds.length === 0);
 
     if (!missing.length) {
       if (copyMissBtn) copyMissBtn.classList.add('hidden');
@@ -259,7 +316,7 @@
     setStatus(`✅ โหลดแล้ว (${state.dates.length} วัน)`);
   }
 
-  // ---------- TAB 2: XMS -> Orders (Normal & VIP, H=waiting, I=NO) ----------
+  // ---------- TAB 2: XMS -> Orders (Normal & VIP, H=Waiting confirm date, I=No) ----------
   function getAspFormRecord() {
     return {
       date: $('asp-date').value.trim(),
@@ -323,7 +380,7 @@
     setStatus(`✅ ดึง ${parsed.so}${parsed.isVip ? ' (VIP)' : ''} แล้ว`);
   }
 
-  // ---------- TAB 3: Upload Pic Feishu (WHY0De — PCT-Feishu-Chrome-Extension) ----------
+  // ---------- TAB 3: Upload Pic Feishu (v4.0 — Live Admin Reader + Focus Fix) ----------
   async function refreshFeishuStatus() {
     const el = $('fs-tech-status');
     const res = await sendBg({ type: 'PCT_GET_ACTIVE_CASE' });
@@ -343,23 +400,30 @@
     }
   }
 
-  async function importFeishuCaseFromClipboard() {
+  async function importFeishuCaseFromBackOffice() {
+    setStatus('⏳ กำลังดึงเคสจาก Back Office...');
+    // 1. First try live read from any open admin.html tab (works without refreshing!)
+    const liveRes = await sendBg({ type: 'PCT_READ_ADMIN_CASE' });
+    if (liveRes && liveRes.ok && liveRes.packet) {
+      await refreshFeishuStatus();
+      return setStatus(`✅ ดึงเคส ${liveRes.packet.soNumber || ''} จากแท็บ Back Office แล้ว!`);
+    }
+    // 2. Fallback: read from clipboard (PCT_FEISHU_JOB:...)
     try {
       const raw = (await navigator.clipboard.readText() || '').trim();
       let pkt = null;
       if (raw.startsWith('PCT_FEISHU_JOB:')) pkt = JSON.parse(raw.slice('PCT_FEISHU_JOB:'.length));
       else if (raw.startsWith('PCT_FEISHU_AUTOPASTE_V4:')) pkt = JSON.parse(raw.slice('PCT_FEISHU_AUTOPASTE_V4:'.length));
-      if (!pkt || !Array.isArray(pkt.cols) || !pkt.cols.length) {
+      if (pkt && Array.isArray(pkt.cols) && pkt.cols.length) {
+        await sendBg({ type: 'PCT_SAVE_ACTIVE_CASE', packet: pkt });
         await refreshFeishuStatus();
-        if (state.activeTechSo) return setStatus(`✅ พบเคส ${state.activeTechSo} พร้อมวางแล้ว`);
-        return setStatus('⚠️ กด "⚡ ส่งเคสนี้เข้า Extension" ที่หน้า Back Office ก่อน');
+        return setStatus(`✅ รับเคส ${pkt.soNumber || ''} จากคลิปบอร์ดแล้ว!`);
       }
-      await sendBg({ type: 'PCT_SAVE_ACTIVE_CASE', packet: pkt });
-      await refreshFeishuStatus();
-      setStatus(`✅ รับเคส ${pkt.soNumber || ''} แล้ว — กด "⚡ โหลดรูป & วางทั้งแถวทีเดียว" ได้เลย`);
-    } catch (err) {
-      setStatus('⚠️ อ่านคลิปบอร์ดไม่ได้: ' + (err && err.message ? err.message : err));
-    }
+    } catch (_) {}
+    // 3. Fallback: already saved in storage
+    await refreshFeishuStatus();
+    if (state.activeTechSo) return setStatus(`✅ เคส ${state.activeTechSo} พร้อมวางแล้ว`);
+    setStatus('⚠️ กด "⚡ ส่งเคสนี้เข้า Extension" ที่หน้า Back Office ก่อน');
   }
 
   // ---------- Tab Switching & Event Wiring ----------
@@ -411,6 +475,16 @@
   $('inp-date-search').onblur = () => { setTimeout(() => { state.dateDropdownOpen = false; renderDateControls(); }, 180); };
   $('btn-date-toggle').onclick = () => { state.dateDropdownOpen = !state.dateDropdownOpen; state.dateQuery = ''; renderDateDropdown(); };
 
+  $('flt-all').onclick = () => { state.filter = 'all'; renderDateControls(); renderList(); };
+  $('flt-unchecked').onclick = () => { state.filter = 'unchecked'; renderDateControls(); renderList(); };
+  $('btn-clear-checks').onclick = async () => {
+    delete state.checks[getCheckBucketKey(state.selectedDate)];
+    await saveChecks();
+    renderDateControls();
+    renderList();
+    setStatus('🧹 ล้างติ๊กของวันที่เลือกแล้ว');
+  };
+
   $('inp-bulk-so').oninput = runBulkCompare;
   $('btn-bulk-clear').onclick = () => { $('inp-bulk-so').value = ''; runBulkCompare(); };
   $('btn-bulk-copy-miss').onclick = () => {
@@ -418,6 +492,16 @@
     navigator.clipboard.writeText(state.lastBulkMissing.join('\n'))
       .then(() => setStatus(`📋 ก๊อปที่ไม่เจอ ${state.lastBulkMissing.length} รายการแล้ว`)).catch(() => {});
   };
+  $('btn-bulk-tick-match').onclick = async () => {
+    if (!state.lastBulkMatchedIds.length) return;
+    for (const id of state.lastBulkMatchedIds) {
+      await setChecked(state.selectedDate, id, true);
+    }
+    renderDateControls();
+    renderList();
+    setStatus(`☑️ ติ๊กเคสที่ตรงแล้ว ${state.lastBulkMatchedIds.length} รายการ`);
+  };
+
   $('inp-search').oninput = () => { state.search = $('inp-search').value; renderList(); };
   $('btn-copy-all').onclick = () => {
     const list = getFilteredCases().filter(x => x.hasSo);
@@ -447,10 +531,10 @@
     navigator.clipboard.writeText(ag).then(() => setStatus(`📋 Copy A–G แล้ว`)).catch(() => {});
   };
 
-  $('btn-fs-import-clip').onclick = importFeishuCaseFromClipboard;
+  $('btn-fs-import-clip').onclick = importFeishuCaseFromBackOffice;
   $('btn-fs-paste-row').onclick = async () => {
     const res = await sendBg({ type: 'PCT_TRIGGER_FEISHU_PASTE' });
-    if (res && res.ok) setStatus('🎯 คลิก 1 ครั้งที่เซลล์แรกในแถว Feishu เพื่อเริ่มวาง');
+    if (res && res.ok) setStatus('🎯 สลับไปหน้า Feishu แล้ว — คลิก 1 ครั้งที่เซลล์แรกเพื่อเริ่มวาง');
     else setStatus('⚠️ ' + ((res && res.error) || 'เปิดชีท Feishu (WHY0De) ก่อน'));
   };
   $('btn-fs-toggle-tech-panel').onclick = async () => {
@@ -477,7 +561,7 @@
   }
 
   (async function init() {
-    await loadConfig();
+    await loadSavedState();
     await refreshSheet();
     await refreshFeishuStatus();
   })();

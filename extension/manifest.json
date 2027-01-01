@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "PCT Order & Upload Pic Feishu Helper (v3.3)",
+  "name": "PCT Order & Feishu Helper (v4.0)",
   "short_name": "PCT Helper",
-  "version": "3.3.0",
+  "version": "4.0.0",
   "description": "Side Panel รวม 3 เครื่องมือ: เทียบเลข Order, XMS → Orders (ปกติ/VIP), และ Upload Pic Feishu (WHY0De)",
   "icons": {
     "48": "icon48.png",

@@ -6,9 +6,12 @@
  */
 (function () {
   'use strict';
-  if (window !== window.top || window.__PCT_FEISHU_EXT_LOADED__) return;
+  if (window !== window.top || window.__PCT_SUITE_V4_FEISHU__) return;
   if (/sheet=837dc7/i.test(location.href)) return; // Reserve sheet=837dc7 for CRM Feishu Paster
-  window.__PCT_FEISHU_EXT_LOADED__ = true;
+  window.__PCT_SUITE_V4_FEISHU__ = true;
+  // Hide legacy standalone extension floating panel if still installed to prevent collision
+  const legacyHost = document.getElementById('pct-feishu-ext-host');
+  if (legacyHost) legacyHost.style.display = 'none';
 
   const STORAGE_HDR_KEY = 'pct.ext.feishuHeaders.v2';
   const DEFAULT_18_HEADERS = [
@@ -172,7 +175,7 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   const host = document.createElement('div');
-  host.id = 'pct-feishu-ext-host';
+  host.id = 'pct-suite-v4-feishu-host';
   host.style.cssText = 'position:fixed;top:60px;right:12px;z-index:2147483647;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;';
   document.documentElement.appendChild(host);
   const shadow = host.attachShadow({ mode: 'open' });
@@ -354,22 +357,42 @@
     return String(s == null ? '' : s).replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim() || 'No';
   }
 
+  async function safeWriteTextClipboard(txt) {
+    try {
+      if (document.hasFocus()) {
+        await navigator.clipboard.writeText(txt);
+        return;
+      }
+    } catch (_) {}
+    const ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0;';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  }
+
   function waitForFeishuCellClick() {
     return new Promise((resolve) => {
       const handler = (ev) => {
-        // Ignore clicks inside the extension panel itself
         if (ev.target === host || (ev.composedPath && ev.composedPath().includes(host))) return;
         cleanup();
-        resolve(true);
+        // Wait briefly after pointerup so Chrome finishes transferring Document Focus from Side Panel -> Feishu
+        setTimeout(() => {
+          try { window.focus(); } catch (_) {}
+          resolve(true);
+        }, 180);
       };
       const pollStop = setInterval(() => {
         if (state.stopRequested) { cleanup(); resolve(false); }
       }, 150);
       function cleanup() {
         clearInterval(pollStop);
-        window.removeEventListener('pointerdown', handler, true);
+        window.removeEventListener('pointerup', handler, true);
       }
-      window.addEventListener('pointerdown', handler, true);
+      window.addEventListener('pointerup', handler, true);
     });
   }
 
@@ -459,7 +482,7 @@
         try {
           if (c.type === 'text' || !c.items.length) {
             const txt = c.type === 'text' ? sanitizeSingleLine(c.text) : 'No';
-            await navigator.clipboard.writeText(txt);
+            await safeWriteTextClipboard(txt);
             await sleep(100);
             const p = await sendBg({ type: 'PCT_CDP_PRESS_KEY', key: 'Paste' });
             if (!p.ok) throw new Error(p.error || 'วางข้อความไม่สำเร็จ');
@@ -469,7 +492,7 @@
             const files = await ensureColumnCached(i);
             const f = files[0];
             if (!f) {
-              await navigator.clipboard.writeText('No');
+              await safeWriteTextClipboard('No');
               await sleep(100);
               await sendBg({ type: 'PCT_CDP_PRESS_KEY', key: 'Paste' });
               c.done = true;
@@ -477,15 +500,16 @@
             } else if (String(f.mimeType || '').startsWith('video/')) {
               const rawVidUrl = (c.items[0] && (c.items[0].rawUrl || c.items[0].url)) || '';
               const publicVidLink = toPublicDriveVideoUrl(rawVidUrl);
-              await navigator.clipboard.writeText(publicVidLink);
+              await safeWriteTextClipboard(publicVidLink);
               await sleep(100);
               const p = await sendBg({ type: 'PCT_CDP_PRESS_KEY', key: 'Paste' });
               if (!p.ok) throw new Error(p.error || 'วางลิงก์วิดีโอไม่สำเร็จ');
               c.done = true;
               await sleep(340);
             } else {
+              try { window.focus(); } catch (_) {}
               await writePngClipboard(f);
-              await sleep(140);
+              await sleep(160);
               const p = await sendBg({ type: 'PCT_CDP_PRESS_KEY', key: 'Paste' });
               if (!p.ok) throw new Error(p.error || 'วางรูปไม่สำเร็จ');
               c.done = true;
@@ -493,7 +517,7 @@
             }
           }
         } catch (colErr) {
-          failedCols.push(c.col);
+          failedCols.push(`${c.col} (${colErr && colErr.message ? colErr.message : 'err'})`);
           console.warn('PCT column paste error:', c.col, colErr);
         }
 

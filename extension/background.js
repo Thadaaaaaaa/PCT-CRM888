@@ -1,9 +1,11 @@
 /**
- * PCT Order & Feishu Helper — Unified Background Service Worker (Side Panel v3.1)
- * - Opens Chrome Side Panel when clicking toolbar icon
- * - Fetches live Order Capacity CSV from Google Sheets using Chrome Google session
- * - Extracts rendered text & URL from active Xiaomi ASP tab (Service Order & Sales Order VIP)
- * - Bridges PCT-CRM (sheet=837dc7) & PCT-Technician (sheet=WHY0De 18-col + real images + CDP)
+ * PCT Order & Feishu Helper — Unified Background Service Worker (v4.0)
+ * - Chrome Side Panel on toolbar click
+ * - Live Order Capacity CSV fetch (Google Chrome session)
+ * - Active Xiaomi ASP tab reader (Service Order & Sales Order VIP)
+ * - Live Back Office (admin.html) case reader via chrome.scripting (no page refresh needed!)
+ * - Drive media proxy + Admin Token fallback + OffscreenCanvas PNG conversion (zero Feishu CSP error!)
+ * - Safe CDP debugger attach/detach + Feishu tab focus transfer
  */
 'use strict';
 
@@ -48,10 +50,9 @@ async function fetchSheetCsv(sheetId, gid) {
       ok: false,
       needAuth: true,
       status: resp.status,
-      error: 'ไม่สามารถดึงข้อมูลชีทได้ (กรุณาเปิดไฟล์ Google Sheet ใน Chrome และตรวจสอบว่าล็อกอินบัญชีที่มีสิทธิ์เข้าถึงแล้ว)'
+      error: 'ไม่สามารถดึงข้อมูลชีทได้ (กรุณาเปิดไฟล์ Google Sheet ใน Chrome และล็อกอินบัญชีที่มีสิทธิ์)'
     };
   }
-
   return { ok: true, csv: text, sheetId: sid, gid: g, fetchedAt: new Date().toISOString() };
 }
 
@@ -64,11 +65,8 @@ async function readActiveAspTab() {
     if (aspTabs && aspTabs.length) tab = aspTabs[0];
   }
 
-  if (!tab || !tab.id) {
-    return { ok: false, error: 'ไม่พบแท็บ Xiaomi ASP ที่เปิดอยู่ (กรุณาเปิดหน้า Service Order หรือ Sales Order บน sg2.asp.mi.com ก่อนครับ)' };
-  }
-  if (!/asp\.mi\.com/i.test(String(tab.url || ''))) {
-    return { ok: false, error: 'แท็บปัจจุบันไม่ใช่หน้า Xiaomi ASP (กรุณาเปิดหน้า sg2.asp.mi.com แล้วลองกดดึงใหม่)' };
+  if (!tab || !tab.id || !/asp\.mi\.com/i.test(String(tab.url || ''))) {
+    return { ok: false, error: 'ไม่พบแท็บ Xiaomi ASP (กรุณาเปิดหน้า Service Order หรือ Sales Order บน sg2.asp.mi.com ก่อน)' };
   }
 
   try {
@@ -82,16 +80,69 @@ async function readActiveAspTab() {
     const frames = (results || []).map(r => r && r.result).filter(Boolean);
     const combinedText = frames.map(f => f.text).filter(Boolean).join('\n');
     const url = (frames[0] && frames[0].url) || tab.url || '';
-    if (!combinedText.trim()) {
-      return { ok: false, error: 'หน้า Xiaomi ASP ยังโหลดไม่เสร็จ กรุณารอสักครู่แล้วกดดึงใหม่' };
-    }
+    if (!combinedText.trim()) return { ok: false, error: 'หน้า Xiaomi ASP ยังโหลดไม่เสร็จ' };
     return { ok: true, url, text: combinedText, tabTitle: tab.title || '' };
   } catch (err) {
     return { ok: false, error: 'อ่านหน้า Xiaomi ASP ไม่สำเร็จ: ' + String(err && err.message ? err.message : err) };
   }
 }
 
-// ---------- Part 2: Feishu Broadcast & Technician Media/CDP ----------
+// ---------- Part 2: Live Back Office Case Reader (works even without refreshing admin.html!) ----------
+async function readCaseFromOpenAdminTab() {
+  const tabs = await chrome.tabs.query({
+    url: ['https://thadaaaaaaa.github.io/PCT-Technician888/*', 'http://localhost/*', 'http://127.0.0.1/*']
+  });
+  const adminTab = tabs.find(t => /admin\.html/i.test(String(t.url || ''))) || tabs[0];
+  if (!adminTab || !adminTab.id) {
+    return { ok: false, reason: 'NO_ADMIN_TAB' };
+  }
+  try {
+    const results = await chrome.scripting.executeScript({
+      target: { tabId: adminTab.id },
+      world: 'MAIN',
+      func: () => {
+        let token = '';
+        try {
+          const raw = localStorage.getItem('pct.v35.session') || sessionStorage.getItem('pct.v35.session');
+          if (raw) token = (JSON.parse(raw) || {}).token || '';
+        } catch (_) {}
+        const apiUrl = (window.PCT && window.PCT.getApiUrl) ? window.PCT.getApiUrl() : '';
+        const pkt = window.__PCT_LAST_FEISHU_PACKET__ || null;
+        if (pkt) {
+          return Object.assign({}, pkt, {
+            adminToken: pkt.adminToken || token,
+            apiUrl: pkt.apiUrl || apiUrl
+          });
+        }
+        return { _sessionOnly: true, adminToken: token, apiUrl };
+      }
+    });
+    const res = results && results[0] && results[0].result;
+    if (res && !res._sessionOnly && Array.isArray(res.cols) && res.cols.length) {
+      await saveActiveTechCase(res);
+      return { ok: true, packet: res, source: 'admin-tab' };
+    }
+    if (res && (res.adminToken || res.apiUrl)) {
+      const updates = {};
+      if (res.apiUrl) updates.pctApiUrl = res.apiUrl;
+      if (res.adminToken) updates.pctSession = { token: res.adminToken };
+      await chrome.storage.local.set(updates);
+    }
+    return { ok: false, reason: 'NO_PACKET_ON_ADMIN_TAB' };
+  } catch (err) {
+    return { ok: false, reason: String(err && err.message ? err.message : err) };
+  }
+}
+
+async function saveActiveTechCase(packet) {
+  const updates = { pctActiveCase: packet || null };
+  if (packet && packet.apiUrl) updates.pctApiUrl = packet.apiUrl;
+  if (packet && packet.adminToken) updates.pctSession = { token: packet.adminToken };
+  await chrome.storage.local.set(updates);
+  await broadcastToFeishuTabs({ type: 'PCT_ACTIVE_CASE_UPDATED', packet: packet || null });
+}
+
+// ---------- Part 3: Feishu Broadcast, Drive Media Fetch & OffscreenCanvas PNG Conversion ----------
 async function broadcastToFeishuTabs(msg) {
   try {
     const tabs = await chrome.tabs.query({
@@ -104,8 +155,12 @@ async function broadcastToFeishuTabs(msg) {
 }
 
 async function getTechConfig() {
-  const data = await chrome.storage.local.get(['pctApiUrl', 'pctSession']);
-  return { apiUrl: data.pctApiUrl || DEFAULT_TECH_API_URL, session: data.pctSession || null };
+  const data = await chrome.storage.local.get(['pctApiUrl', 'pctSession', 'pctActiveCase']);
+  const pkt = data.pctActiveCase || {};
+  return {
+    apiUrl: pkt.apiUrl || data.pctApiUrl || DEFAULT_TECH_API_URL,
+    token: pkt.adminToken || (data.pctSession && data.pctSession.token) || ''
+  };
 }
 
 async function pctTechApi(action, payload = {}) {
@@ -114,7 +169,7 @@ async function pctTechApi(action, payload = {}) {
     method: 'POST',
     redirect: 'follow',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action, token: cfg.session ? cfg.session.token : '', payload })
+    body: JSON.stringify({ action, token: cfg.token, payload })
   });
   const text = await resp.text();
   try { return JSON.parse(text); } catch (_) { return { ok: false, error: 'ไม่สามารถอ่านข้อมูลจากระบบ PCT Technician ได้' }; }
@@ -136,10 +191,41 @@ function arrayBufferToBase64(buf) {
   return btoa(bin);
 }
 
+function base64ToBlob(b64, mime) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime || 'image/jpeg' });
+}
+
+async function convertImageBase64ToPng(b64, mime) {
+  const m = String(mime || '').toLowerCase();
+  if (m === 'image/png' || m.startsWith('video/')) return { mimeType: m || 'image/png', base64: b64 };
+  if (typeof createImageBitmap !== 'function' || typeof OffscreenCanvas !== 'function') {
+    return { mimeType: m || 'image/jpeg', base64: b64 };
+  }
+  try {
+    const rawBlob = base64ToBlob(b64, m || 'image/jpeg');
+    const bmp = await createImageBitmap(rawBlob);
+    const cv = new OffscreenCanvas(bmp.width, bmp.height);
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, bmp.width, bmp.height);
+    ctx.drawImage(bmp, 0, 0);
+    if (bmp.close) bmp.close();
+    const pngBlob = await cv.convertToBlob({ type: 'image/png' });
+    const pngBuf = await pngBlob.arrayBuffer();
+    return { mimeType: 'image/png', base64: arrayBufferToBase64(pngBuf) };
+  } catch (_) {
+    return { mimeType: m || 'image/jpeg', base64: b64 };
+  }
+}
+
 async function fetchMediaFile(url, fallbackName) {
   const rawUrl = String(url || '').trim();
   const fid = extractDriveFileId(rawUrl);
 
+  // 1. Try GAS feishuMedia proxy (JSON { ok, mimeType, base64, name })
   if (rawUrl.includes('action=feishuMedia') || rawUrl.includes('action=feishuPng')) {
     try {
       const resp = await fetch(rawUrl, { redirect: 'follow' });
@@ -148,42 +234,48 @@ async function fetchMediaFile(url, fallbackName) {
         if (ct.includes('json') || ct.includes('text/plain')) {
           const j = JSON.parse(await resp.text());
           if (j && j.ok && j.base64) {
-            const mime = j.mimeType || 'image/png';
-            const ext = mime.includes('png') ? 'png' : (mime.includes('video') || mime.includes('mp4') ? 'mp4' : 'jpg');
+            const conv = await convertImageBase64ToPng(j.base64, j.mimeType || 'image/png');
+            const ext = conv.mimeType.includes('png') ? 'png' : (conv.mimeType.includes('video') ? 'mp4' : 'jpg');
             const baseName = fallbackName || j.name || ('media_' + (fid || Date.now()));
             const name = /\.[a-z0-9]{2,4}$/i.test(baseName) ? baseName : (baseName + '.' + ext);
-            return { ok: true, name, mimeType: mime, base64: j.base64 };
+            return { ok: true, name, mimeType: conv.mimeType, base64: conv.base64 };
           }
         }
       }
     } catch (_) {}
   }
 
+  // 2. Fallback: Authenticated fetchDriveFileBase64 using synced Admin Token
   if (fid) {
     try {
       const res = await pctTechApi('fetchDriveFileBase64', { fileId: fid });
       if (res && res.ok && res.base64) {
-        const mime = res.mimeType || 'image/jpeg';
-        const ext = mime.includes('png') ? 'png' : (mime.includes('mp4') || mime.includes('video') ? 'mp4' : 'jpg');
+        const conv = await convertImageBase64ToPng(res.base64, res.mimeType || 'image/jpeg');
+        const ext = conv.mimeType.includes('png') ? 'png' : (conv.mimeType.includes('video') ? 'mp4' : 'jpg');
         const baseName = fallbackName || res.name || ('media_' + fid);
         const name = /\.[a-z0-9]{2,4}$/i.test(baseName) ? baseName : (baseName + '.' + ext);
-        return { ok: true, name, mimeType: mime, base64: res.base64 };
+        return { ok: true, name, mimeType: conv.mimeType, base64: conv.base64 };
       }
     } catch (_) {}
   }
 
+  // 3. Fallback: Direct public lh3 image URL
   const targetUrl = fid ? ('https://lh3.googleusercontent.com/d/' + fid) : rawUrl;
   const resp = await fetch(targetUrl, { redirect: 'follow' });
   if (!resp.ok) return { ok: false, error: 'HTTP ' + resp.status };
   const mime = String(resp.headers.get('content-type') || 'image/jpeg').toLowerCase();
-  if (mime.includes('json') || mime.includes('text/html')) return { ok: false, error: 'Non-media response (' + mime + ')' };
+  if (mime.includes('json') || mime.includes('text/html')) {
+    return { ok: false, error: 'ไม่ได้สิทธิ์เข้าถึงไฟล์ (' + mime + ')' };
+  }
   const buf = await resp.arrayBuffer();
-  const ext = mime.includes('png') ? 'png' : (mime.includes('mp4') ? 'mp4' : 'jpg');
+  const conv = await convertImageBase64ToPng(arrayBufferToBase64(buf), mime);
+  const ext = conv.mimeType.includes('png') ? 'png' : (conv.mimeType.includes('mp4') ? 'mp4' : 'jpg');
   const baseName = fallbackName || ('media_' + Date.now());
   const name = /\.[a-z0-9]{2,4}$/i.test(baseName) ? baseName : (baseName + '.' + ext);
-  return { ok: true, name, mimeType: mime, base64: arrayBufferToBase64(buf) };
+  return { ok: true, name, mimeType: conv.mimeType, base64: conv.base64 };
 }
 
+// ---------- Part 4: Safe Chrome Debugger (CDP Paste & ArrowRight) ----------
 const attachedTabs = new Set();
 if (chrome.debugger && chrome.debugger.onDetach) {
   chrome.debugger.onDetach.addListener((source) => {
@@ -193,8 +285,15 @@ if (chrome.debugger && chrome.debugger.onDetach) {
 
 async function ensureDebugger(tabId) {
   if (attachedTabs.has(tabId)) return;
-  await chrome.debugger.attach({ tabId }, '1.3');
-  attachedTabs.add(tabId);
+  try {
+    await chrome.debugger.attach({ tabId }, '1.3');
+    attachedTabs.add(tabId);
+  } catch (err) {
+    // If stale debugger attached, try detach then re-attach once
+    try { await chrome.debugger.detach({ tabId }); } catch (_) {}
+    await chrome.debugger.attach({ tabId }, '1.3');
+    attachedTabs.add(tabId);
+  }
 }
 
 async function detachDebugger(tabId) {
@@ -228,15 +327,32 @@ async function cdpPressKey(tabId, key) {
   return { ok: true };
 }
 
+async function findAndFocusFeishuTab() {
+  const active = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  let tab = active && active[0];
+  if (!tab || !/feishu\.cn|larkoffice\.com|larksuite\.com/i.test(String(tab.url || ''))) {
+    const fsTabs = await chrome.tabs.query({
+      url: ['https://*.feishu.cn/sheets/*', 'https://*.larkoffice.com/sheets/*', 'https://*.larksuite.com/sheets/*']
+    });
+    tab = fsTabs.find(t => /WHY0De/i.test(String(t.url || ''))) || fsTabs[0];
+  }
+  if (!tab || !tab.id) return null;
+  try {
+    await chrome.tabs.update(tab.id, { active: true });
+    if (tab.windowId) await chrome.windows.update(tab.windowId, { focused: true });
+  } catch (_) {}
+  return tab;
+}
+
+// ---------- Unified Message Router ----------
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || !msg.type) return;
   (async () => {
     try {
-      // Order Capacity & Xiaomi ASP
       if (msg.type === 'FETCH_ORDER_CAPACITY_CSV') return sendResponse(await fetchSheetCsv(msg.sheetId, msg.gid));
       if (msg.type === 'READ_XIAOMI_ASP_TAB') return sendResponse(await readActiveAspTab());
+      if (msg.type === 'PCT_READ_ADMIN_CASE') return sendResponse(await readCaseFromOpenAdminTab());
 
-      // CRM Feishu (837dc7)
       if (msg.type === 'STAGE_FEISHU_CRM_ROW') {
         const staged = Object.assign({ stagedAt: Date.now() }, msg.caseData || {});
         await chrome.storage.local.set({ [FEISHU_CASE_KEY]: staged });
@@ -253,20 +369,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         return sendResponse({ ok: true });
       }
 
-      // Technician Feishu (WHY0De)
       if (msg.type === 'PCT_TOGGLE_TECH_PANEL' || msg.type === 'PCT_TRIGGER_FEISHU_PASTE') {
-        const tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-        let tab = tabs && tabs[0];
-        if (!tab || !/feishu\.cn|larkoffice\.com|larksuite\.com/i.test(String(tab.url || ''))) {
-          const fsTabs = await chrome.tabs.query({
-            url: ['https://*.feishu.cn/sheets/*', 'https://*.larkoffice.com/sheets/*', 'https://*.larksuite.com/sheets/*'],
-            lastFocusedWindow: true
-          });
-          if (fsTabs && fsTabs.length) tab = fsTabs[0];
-        }
-        if (!tab || !tab.id || !/feishu\.cn|larkoffice\.com|larksuite\.com/i.test(String(tab.url || ''))) {
-          return sendResponse({ ok: false, error: 'กรุณาเปิดชีท Feishu (WHY0De) ก่อน' });
-        }
+        const tab = await findAndFocusFeishuTab();
+        if (!tab || !tab.id) return sendResponse({ ok: false, error: 'กรุณาเปิดชีท Feishu (WHY0De) ก่อน' });
         const actionType = msg.type === 'PCT_TRIGGER_FEISHU_PASTE' ? 'PCT_START_AUTO_PASTE' : 'PCT_TOGGLE_PANEL';
         try {
           await chrome.tabs.sendMessage(tab.id, { type: actionType });
@@ -278,20 +383,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           return sendResponse({ ok: true, injected: true });
         }
       }
+
       if (msg.type === 'PCT_GET_STATE') {
         const cfg = await getTechConfig();
-        return sendResponse({ ok: true, apiUrl: cfg.apiUrl, session: cfg.session });
+        return sendResponse({ ok: true, apiUrl: cfg.apiUrl, session: cfg.token ? { token: cfg.token } : null });
       }
-      if (msg.type === 'PCT_LOGIN') {
-        const res = await pctTechApi('login', { userId: msg.userId, pin: msg.pin });
-        if (res.ok && res.session) await chrome.storage.local.set({ pctSession: res.session });
-        return sendResponse(res);
-      }
-      if (msg.type === 'PCT_LOGOUT') {
-        await chrome.storage.local.remove('pctSession');
-        return sendResponse({ ok: true });
-      }
-      if (msg.type === 'PCT_GET_JOBS') return sendResponse(await pctTechApi('getMyJobs', {}));
       if (msg.type === 'PCT_FETCH_MEDIA') return sendResponse(await fetchMediaFile(msg.url, msg.fileName));
       if (msg.type === 'PCT_CDP_PRESS_KEY') {
         const tabId = sender && sender.tab ? sender.tab.id : null;
@@ -299,8 +395,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         return sendResponse(await cdpPressKey(tabId, msg.key));
       }
       if (msg.type === 'PCT_SAVE_ACTIVE_CASE') {
-        await chrome.storage.local.set({ pctActiveCase: msg.packet || null });
-        await broadcastToFeishuTabs({ type: 'PCT_ACTIVE_CASE_UPDATED', packet: msg.packet });
+        await saveActiveTechCase(msg.packet || null);
         return sendResponse({ ok: true });
       }
       if (msg.type === 'PCT_GET_ACTIVE_CASE') {
@@ -318,7 +413,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         return sendResponse({ ok: true });
       }
 
-      sendResponse({ ok: false, error: 'Unknown message' });
+      sendResponse({ ok: false, error: 'Unknown message: ' + msg.type });
     } catch (err) {
       sendResponse({ ok: false, error: String(err && err.message ? err.message : err) });
     }

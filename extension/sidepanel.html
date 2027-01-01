@@ -53,8 +53,9 @@
 
       <div id="bulk-compare-box" class="bulk-box">
         <div class="row between">
-          <span id="day-count-label" class="mini-label" style="color:#0F4C81;">0 เคสในวันนี้</span>
+          <span id="day-count-label" class="mini-label" style="color:#0F4C81;">เช็คแล้ว 0/0</span>
           <div class="row">
+            <button id="btn-bulk-tick-match" class="btn btn-suc btn-xs hidden" type="button">☑️ ติ๊กที่ตรง</button>
             <button id="btn-bulk-copy-miss" class="btn btn-out btn-xs hidden" type="button">📋 ก๊อปที่ไม่เจอ</button>
             <button id="btn-bulk-clear" class="btn btn-ghost btn-xs" type="button">ล้าง</button>
           </div>
@@ -63,10 +64,18 @@
         <div id="bulk-result" class="hidden"></div>
       </div>
 
-      <div class="row">
-        <input id="inp-search" class="inp search-inp" style="flex:1;" type="search" placeholder="🔍 ค้นหาเลข SO..." />
-        <button id="btn-copy-all" class="btn btn-out btn-sm" title="ก๊อปปี้เลข SO ทั้งหมด">📋 ก๊อปทั้งหมด</button>
+      <div class="row between">
+        <div class="row">
+          <button id="flt-all" class="seg-btn active" type="button">ทั้งหมด</button>
+          <button id="flt-unchecked" class="seg-btn" type="button">ยังไม่เช็ค</button>
+        </div>
+        <div class="row">
+          <button id="btn-copy-all" class="btn btn-out btn-xs" type="button">📋 ก๊อปทั้งหมด</button>
+          <button id="btn-clear-checks" class="btn btn-ghost btn-xs danger-txt" type="button">🧹 ล้างติ๊ก</button>
+        </div>
       </div>
+
+      <input id="inp-search" class="inp search-inp" type="search" placeholder="🔍 ค้นหาเลข SO..." />
     </section>
 
     <main id="list-container" class="list-container">
