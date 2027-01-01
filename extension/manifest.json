@@ -5,15 +5,15 @@
   "version": "3.0.0",
   "description": "ส่วนขยายตัวเดียวจบ: ดึง XMS (ทั้ง Service Order ปกติ และ Sales Order VIP) ลง Order Schedules / CRM, วางแถว Feishu 837dc7 และอัปโหลดรูป+ข้อมูล 18 ช่องจาก PCT Technician ลง Feishu WHY0De",
   "icons": {
-    "48": "icons/icon128.png",
-    "128": "icons/icon128.png"
+    "48": "icon48.png",
+    "128": "icon128.png"
   },
   "action": {
     "default_title": "PCT Suite Helper v3.0",
     "default_popup": "popup.html",
     "default_icon": {
-      "48": "icons/icon128.png",
-      "128": "icons/icon128.png"
+      "48": "icon48.png",
+      "128": "icon128.png"
     }
   },
   "permissions": [

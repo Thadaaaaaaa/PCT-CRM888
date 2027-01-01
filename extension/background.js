@@ -102,7 +102,7 @@ async function notifyDesktop(title, message) {
   if (!settings.notifyNew) return;
   try {
     chrome.notifications.create('pct_suite_' + Date.now(), {
-      type: 'basic', iconUrl: 'icons/icon128.png', title, message, priority: 2
+      type: 'basic', iconUrl: 'icon128.png', title, message, priority: 2
     });
   } catch (_) {}
 }
