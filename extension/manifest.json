@@ -1,40 +1,41 @@
 {
   "manifest_version": 3,
-  "name": "PCT Suite Helper v3.0 — XMS (ปกติ/VIP) · CRM · Technician · Feishu",
-  "short_name": "PCT Suite v3",
-  "version": "3.0.0",
-  "description": "ส่วนขยายตัวเดียวจบ: ดึง XMS (ทั้ง Service Order ปกติ และ Sales Order VIP) ลง Order Schedules / CRM, วางแถว Feishu 837dc7 และอัปโหลดรูป+ข้อมูล 18 ช่องจาก PCT Technician ลง Feishu WHY0De",
+  "name": "PCT Order & Feishu Helper (Side Panel v3.1)",
+  "short_name": "PCT Helper",
+  "version": "3.1.0",
+  "description": "แถบข้าง Chrome Side Panel รวม 3 เครื่องมือ: (1) Order Capacity เช็ค/เรียงเคสตามวัน (2) XMS → Orders รองรับทั้ง Service Order ปกติและ Sales Order VIP (A–N) (3) วางแถว Feishu ทั้ง CRM (837dc7) และช่าง (WHY0De)",
   "icons": {
     "48": "icon48.png",
     "128": "icon128.png"
   },
   "action": {
-    "default_title": "PCT Suite Helper v3.0",
-    "default_popup": "popup.html",
+    "default_title": "เปิด PCT Order & Feishu Helper (Side Panel)",
     "default_icon": {
       "48": "icon48.png",
       "128": "icon128.png"
     }
   },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
   "permissions": [
+    "sidePanel",
     "storage",
-    "notifications",
-    "tabs",
-    "alarms",
     "activeTab",
     "scripting",
+    "tabs",
     "clipboardWrite",
     "clipboardRead",
     "debugger"
   ],
   "host_permissions": [
-    "https://sg2.asp.mi.com/*",
+    "https://docs.google.com/*",
+    "https://*.googleusercontent.com/*",
+    "https://*.asp.mi.com/*",
     "https://*.feishu.cn/*",
     "https://*.larkoffice.com/*",
     "https://*.larksuite.com/*",
     "https://script.google.com/*",
-    "https://script.googleusercontent.com/*",
-    "https://lh3.googleusercontent.com/*",
     "https://drive.google.com/*",
     "https://thadaaaaaaa.github.io/*",
     "http://localhost/*",
@@ -44,12 +45,6 @@
     "service_worker": "background.js"
   },
   "content_scripts": [
-    {
-      "matches": ["https://sg2.asp.mi.com/*"],
-      "js": ["content-xms.js"],
-      "all_frames": true,
-      "run_at": "document_idle"
-    },
     {
       "matches": [
         "https://thadaaaaaaa.github.io/PCT-CRM888/*",

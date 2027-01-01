@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCT Order &amp; Feishu Helper</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="header-left">
+        <div class="title">📅 PCT Order Helper</div>
+        <div class="subtitle" id="header-sub">Order Capacity · XMS (ปกติ/VIP) · Feishu</div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-open-sheet" class="icon-btn" title="เปิดไฟล์ Google Sheet (Order Capacity)">📊</button>
+        <button id="btn-refresh" class="icon-btn" title="โหลดข้อมูลล่าสุดจากชีท">🔄</button>
+        <button id="btn-settings" class="icon-btn" title="ตั้งค่าลิงก์ Google Sheet">⚙️</button>
+      </div>
+    </header>
+
+    <nav class="main-tabs">
+      <button id="tab-btn-capacity" class="main-tab-btn active" type="button">📅 Capacity</button>
+      <button id="tab-btn-asp" class="main-tab-btn" type="button">📋 XMS → Orders</button>
+      <button id="tab-btn-feishu" class="main-tab-btn" type="button">🚀 Feishu</button>
+    </nav>
+
+    <section id="settings-box" class="settings-box hidden">
+      <div class="settings-title">⚙️ ตั้งค่าลิงก์ Google Sheet</div>
+      <div class="settings-hint">วางลิงก์แท็บ Order Capacity (มี <code>/d/...</code> และ <code>gid=...</code>):</div>
+      <input id="inp-sheet-url" class="inp" type="text" placeholder="https://docs.google.com/spreadsheets/d/.../edit#gid=..." />
+      <div class="row between" style="margin-top:6px;">
+        <button id="btn-reset-url" class="btn btn-ghost btn-sm">ค่าเริ่มต้น</button>
+        <div class="row">
+          <button id="btn-cancel-settings" class="btn btn-ghost btn-sm">ปิด</button>
+          <button id="btn-save-settings" class="btn btn-suc btn-sm">บันทึก &amp; โหลด</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: Order Capacity -->
+    <section id="capacity-controls" class="controls">
+      <div class="date-nav-row">
+        <button id="btn-prev-date" class="nav-btn" title="วันก่อนหน้า">◀</button>
+        <div class="date-combo" id="date-combo">
+          <input id="inp-date-search" class="inp date-inp" type="text" autocomplete="off" placeholder="พิมพ์วันที่ เช่น 28/12 หรือ 28/12/2026..." aria-label="ค้นหาหรือเลือกวันที่" />
+          <button id="btn-date-toggle" class="combo-caret" type="button" title="เปิดรายการวันที่">▾</button>
+          <div id="date-dropdown" class="date-dropdown hidden" role="listbox"></div>
+        </div>
+        <button id="btn-today-date" class="nav-btn nav-today" title="ไปยังวันนี้">วันนี้</button>
+        <button id="btn-next-date" class="nav-btn" title="วันถัดไป">▶</button>
+      </div>
+
+      <div class="row">
+        <select id="sel-vehicle" class="inp sel-vehicle" aria-label="กรองทะเบียนรถ">
+          <option value="">ทุกคัน</option>
+        </select>
+        <input id="inp-search" class="inp search-inp" style="flex:1.6;" type="search" placeholder="🔍 ค้นหา SO / ชื่อ / เบอร์..." />
+      </div>
+
+      <div class="progress-card" id="progress-card">
+        <div class="row between">
+          <span id="progress-text" class="progress-text">📋 เช็คแล้ว 0 / 0 เคส</span>
+          <div class="row">
+            <button id="flt-all" class="seg-btn active">ทั้งหมด</button>
+            <button id="flt-unchecked" class="seg-btn">ยังไม่เช็ค</button>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill" style="width:0%"></div>
+        </div>
+        <div class="row between">
+          <div class="row">
+            <span class="mini-label">เรียง:</span>
+            <button class="seg-btn sort-btn active" data-sort="period">เช้า→บ่าย</button>
+            <button class="seg-btn sort-btn" data-sort="vehicle">ทะเบียนรถ</button>
+            <button class="seg-btn sort-btn" data-sort="so">เลข SO</button>
+          </div>
+          <div class="row">
+            <button id="btn-copy-all" class="btn btn-out btn-xs" title="ก๊อปปี้เลข SO ที่แสดงอยู่ทั้งหมด">📋 ทั้งหมด</button>
+            <button id="btn-clear-checks" class="btn btn-ghost btn-xs danger-txt" title="ล้างติ๊กถูกของวันที่เลือก">🧹 ล้างติ๊ก</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <main id="list-container" class="list-container">
+      <div class="empty-state">⏳ กำลังโหลดข้อมูลจาก Order Capacity...</div>
+    </main>
+
+    <!-- TAB 2: XMS (Normal + Sales Order VIP) -> Orders A-N -->
+    <main id="asp-view" class="asp-view hidden">
+      <div class="asp-top-actions">
+        <button id="btn-asp-extract" class="btn btn-pri asp-big-btn" type="button">📥 ดึงข้อมูลจากหน้า XMS (ปกติ / VIP)</button>
+        <button id="btn-open-orders" class="btn btn-out btn-sm" type="button" title="เปิดแท็บ Orders ใน Google Sheet">📊 Orders</button>
+      </div>
+
+      <div id="asp-vip-banner" class="vip-banner hidden">
+        <span>⭐ ตรวจพบเคส VIP — ใส่เลข Order ทั้งช่อง B และ C + ช่อง M = VIP แล้ว</span>
+      </div>
+
+      <div id="asp-error" class="error-box hidden"></div>
+
+      <div class="asp-card">
+        <div class="asp-card-hdr">
+          <span>พรีวิวข้อมูลวางแท็บ <strong>Orders (A–N)</strong></span>
+          <button id="btn-asp-clear" class="btn btn-ghost btn-xs" type="button">🧹 ล้าง</button>
+        </div>
+
+        <div class="asp-grid-2">
+          <label class="asp-field">
+            <span>A: Date</span>
+            <input id="asp-date" class="inp" type="text" placeholder="DD/MM/YYYY" />
+          </label>
+          <label class="asp-field">
+            <span>B: SO</span>
+            <input id="asp-so" class="inp mono" type="text" placeholder="ASTH... / Order No." />
+          </label>
+        </div>
+
+        <label class="asp-field">
+          <span>C: Delivery Order Number (เคส VIP ใส่เลข SO เหมือนช่อง B)</span>
+          <input id="asp-delivery" class="inp mono" type="text" placeholder="5268... / เลข SO" />
+        </label>
+
+        <div class="asp-grid-2">
+          <label class="asp-field">
+            <span>D: Name</span>
+            <input id="asp-name" class="inp" type="text" placeholder="ชื่อลูกค้า" />
+          </label>
+          <label class="asp-field">
+            <span>E: Phone</span>
+            <input id="asp-phone" class="inp mono" type="text" placeholder="08xxxxxxxx" />
+          </label>
+        </div>
+
+        <label class="asp-field">
+          <span>F: Exact Address</span>
+          <textarea id="asp-address" class="inp" rows="2" placeholder="ที่อยู่เต็ม..."></textarea>
+        </label>
+
+        <div class="asp-grid-2">
+          <label class="asp-field">
+            <span>G: Post code</span>
+            <input id="asp-postcode" class="inp mono" type="text" placeholder="10500" />
+          </label>
+          <label class="asp-field">
+            <span>L: Model <em id="asp-raw-model" class="raw-hint"></em></span>
+            <input id="asp-model" class="inp" type="text" placeholder="12000 / WM 14.5 G" />
+          </label>
+        </div>
+
+        <div class="asp-grid-2">
+          <label class="asp-field">
+            <span>M: VIP / KOL</span>
+            <select id="asp-vip" class="inp">
+              <option value="">ปกติ (ว่าง)</option>
+              <option value="VIP">VIP</option>
+              <option value="KOL">KOL</option>
+            </select>
+          </label>
+          <label class="asp-field">
+            <span>N: Type</span>
+            <select id="asp-type" class="inp">
+              <option value="">-- เลือกประเภทงาน --</option>
+              <option value="Installation only">Installation only</option>
+              <option value="Repair">Repair</option>
+              <option value="Delivery and installation">Delivery and installation</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="asp-note">
+          💡 รองรับทั้งหน้า <strong>Service Order Details</strong> และหน้า <strong>Sales Order Details (VIP)</strong> · ช่อง <code>H–K</code> เว้นว่างตรงตำแหน่งอัตโนมัติ
+        </div>
+
+        <div class="asp-copy-bar">
+          <button id="btn-asp-copy-row" class="btn btn-suc asp-big-btn" type="button">📋 Copy ทั้งแถว (A–N)</button>
+          <button id="btn-asp-copy-ag" class="btn btn-out btn-sm" type="button" title="Copy เฉพาะคอลัมน์ A ถึง G">A–G</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 3: Feishu (CRM 837dc7 + Technician WHY0De) -->
+    <main id="feishu-view" class="asp-view hidden">
+      <div class="asp-card">
+        <div class="asp-card-hdr">
+          <span>📋 <strong>CRM → Feishu (ชีท 837dc7)</strong></span>
+          <button id="btn-fs-crm-clear" class="btn btn-ghost btn-xs" type="button">ล้างเคส</button>
+        </div>
+        <div id="fs-crm-status" class="fs-staged">ยังไม่มีเคสที่ส่งมาจากหน้า PCT-CRM</div>
+        <div class="row">
+          <button id="btn-fs-open-crm" class="btn btn-out btn-sm" type="button" style="flex:1;">เปิด PCT-CRM ↗</button>
+          <button id="btn-fs-open-837" class="btn btn-pri btn-sm" type="button" style="flex:1;">เปิด Feishu 837dc7 ↗</button>
+        </div>
+      </div>
+
+      <div class="asp-card">
+        <div class="asp-card-hdr">
+          <span>🔧 <strong>ช่าง → Feishu (ชีท WHY0De · 18 ช่อง+รูป)</strong></span>
+          <button id="btn-fs-tech-clear" class="btn btn-ghost btn-xs" type="button">ล้างเคส</button>
+        </div>
+        <div id="fs-tech-status" class="fs-staged">ยังไม่มีเคสที่ส่งมาจากหลังบ้านช่าง (admin.html)</div>
+        <button id="btn-fs-toggle-tech-panel" class="btn btn-teal asp-big-btn" type="button">🚀 เปิด/ปิดแผงวาง 18 ช่องบนหน้า Feishu</button>
+        <div class="row">
+          <button id="btn-fs-open-admin" class="btn btn-out btn-sm" type="button" style="flex:1;">เปิดหลังบ้านช่าง ↗</button>
+          <button id="btn-fs-open-why0de" class="btn btn-suc btn-sm" type="button" style="flex:1;">เปิด Feishu WHY0De ↗</button>
+        </div>
+      </div>
+
+      <div class="asp-note">
+        💡 วิธีวางลง Feishu: ส่งเคสจากหน้า <strong>CRM</strong> หรือ <strong>หลังบ้านช่าง</strong> แล้วสลับมาแท็บ Feishu ที่ตรงกัน (<code>837dc7</code> หรือ <code>WHY0De</code>) แผงวางอัตโนมัติจะพร้อมทำงานทันทีครับ
+      </div>
+    </main>
+
+    <footer id="status-bar" class="status-bar">พร้อมใช้งาน</footer>
+  </div>
+
+  <script src="parser.js"></script>
+  <script src="asp-parser.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>
