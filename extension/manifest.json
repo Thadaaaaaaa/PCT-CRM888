@@ -1,15 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "PCT Ops Helper — XMS · Order Schedules · Feishu",
-  "short_name": "PCT Ops Helper",
-  "version": "2.0.0",
-  "description": "ตรวจ Order ใหม่จาก XMS อัตโนมัติทุก 1 ชม. บันทึกลง Order Schedules (กันซ้ำ SO) เชื่อมตรง PCT-CRM และวางข้อมูล 1 คลึกลง Feishu (837dc7)",
+  "name": "PCT Suite Helper v3.0 — XMS (ปกติ/VIP) · CRM · Technician · Feishu",
+  "short_name": "PCT Suite v3",
+  "version": "3.0.0",
+  "description": "ส่วนขยายตัวเดียวจบ: ดึง XMS (ทั้ง Service Order ปกติ และ Sales Order VIP) ลง Order Schedules / CRM, วางแถว Feishu 837dc7 และอัปโหลดรูป+ข้อมูล 18 ช่องจาก PCT Technician ลง Feishu WHY0De",
   "icons": {
     "48": "icons/icon128.png",
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "PCT Ops Helper v2.0",
+    "default_title": "PCT Suite Helper v3.0",
     "default_popup": "popup.html",
     "default_icon": {
       "48": "icons/icon128.png",
@@ -21,16 +21,24 @@
     "notifications",
     "tabs",
     "alarms",
-    "clipboardWrite"
+    "activeTab",
+    "scripting",
+    "clipboardWrite",
+    "clipboardRead",
+    "debugger"
   ],
   "host_permissions": [
     "https://sg2.asp.mi.com/*",
-    "https://mi-p.feishu.cn/*",
+    "https://*.feishu.cn/*",
+    "https://*.larkoffice.com/*",
+    "https://*.larksuite.com/*",
     "https://script.google.com/*",
     "https://script.googleusercontent.com/*",
-    "http://localhost:4173/*",
-    "http://127.0.0.1:4173/*",
-    "https://thadaaaaaaa.github.io/*"
+    "https://lh3.googleusercontent.com/*",
+    "https://drive.google.com/*",
+    "https://thadaaaaaaa.github.io/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -44,16 +52,51 @@
     },
     {
       "matches": [
+        "https://thadaaaaaaa.github.io/PCT-CRM888/*",
         "http://localhost:4173/*",
-        "http://127.0.0.1:4173/*",
-        "https://thadaaaaaaa.github.io/*"
+        "http://127.0.0.1:4173/*"
       ],
       "js": ["content-crm-bridge.js"],
       "run_at": "document_idle"
     },
     {
+      "matches": [
+        "https://thadaaaaaaa.github.io/PCT-Technician888/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": ["tech-admin-bridge.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.feishu.cn/sheets/*",
+        "https://*.feishu.cn/wiki/*",
+        "https://*.larkoffice.com/sheets/*",
+        "https://*.larkoffice.com/wiki/*",
+        "https://*.larksuite.com/sheets/*",
+        "https://*.larksuite.com/wiki/*"
+      ],
+      "js": ["tech-page-hook.js"],
+      "world": "MAIN",
+      "all_frames": true,
+      "run_at": "document_start"
+    },
+    {
       "matches": ["https://mi-p.feishu.cn/sheets/*"],
       "js": ["content-feishu-crm.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.feishu.cn/sheets/*",
+        "https://*.feishu.cn/wiki/*",
+        "https://*.larkoffice.com/sheets/*",
+        "https://*.larkoffice.com/wiki/*",
+        "https://*.larksuite.com/sheets/*",
+        "https://*.larksuite.com/wiki/*"
+      ],
+      "js": ["tech-feishu-content.js"],
       "run_at": "document_idle"
     }
   ]
