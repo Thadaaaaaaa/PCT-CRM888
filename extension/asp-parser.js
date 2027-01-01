@@ -308,11 +308,13 @@
 
   // Build 14-column TSV row (A..N):
   // A:Date, B:SO, C:DeliveryOrder, D:Name, E:Phone, F:ExactAddress, G:PostCode,
-  // H:Status(''), I:FillOnFile(''), J:DateAppt(''), K:Time(''), L:Model, M:VIP/KOL, N:Type
+  // H:Status('waiting'), I:FillOnFile('NO'), J:DateAppt(''), K:Time(''), L:Model, M:VIP/KOL, N:Type
   function buildOrdersRowTsv(record) {
     const isVip = String(record.vip || '').trim().toUpperCase() === 'VIP';
     const soVal = record.so || '';
     const delVal = (isVip && soVal && !record.deliveryOrder) ? soVal : (record.deliveryOrder || '');
+    const statusVal = record.status !== undefined && record.status !== '' ? record.status : 'waiting';
+    const fillVal = record.fillOnFile !== undefined && record.fillOnFile !== '' ? record.fillOnFile : 'NO';
     const cols = [
       record.date,          // A
       soVal,                // B
@@ -321,8 +323,8 @@
       record.phone,         // E
       record.address,       // F
       record.postCode,      // G
-      '',                   // H (Status)
-      '',                   // I (Fill on File)
+      statusVal,            // H (Status -> waiting)
+      fillVal,              // I (Fill on File -> NO)
       '',                   // J (Date appointment)
       '',                   // K (Time)
       record.model,         // L (Model)

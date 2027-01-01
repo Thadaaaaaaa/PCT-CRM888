@@ -242,6 +242,7 @@
     const label = window.OrderCapacityParser.formatDateLabel(state.selectedDate);
     setStatus(`📅 แสดงวันที่ ${label} (${cnt} เคส)`);
     renderAll();
+    if (typeof runBulkCompare === 'function') runBulkCompare();
   }
 
   function renderDateDropdown() {
@@ -670,6 +671,8 @@
       phone: $('asp-phone').value.trim(),
       address: $('asp-address').value.trim(),
       postCode: $('asp-postcode').value.trim(),
+      status: $('asp-status') ? $('asp-status').value.trim() : 'waiting',
+      fillOnFile: $('asp-fill') ? $('asp-fill').value.trim() : 'NO',
       model: $('asp-model').value.trim(),
       vip: $('asp-vip') ? $('asp-vip').value.trim() : '',
       type: $('asp-type').value.trim()
@@ -684,6 +687,8 @@
     $('asp-phone').value = rec.phone || '';
     $('asp-address').value = rec.address || '';
     $('asp-postcode').value = rec.postCode || '';
+    if ($('asp-status')) $('asp-status').value = rec.status || 'waiting';
+    if ($('asp-fill')) $('asp-fill').value = rec.fillOnFile !== undefined ? rec.fillOnFile : 'NO';
     $('asp-model').value = rec.model || '';
     $('asp-raw-model').textContent = (rec.rawModel && rec.rawModel !== rec.model) ? `(${rec.rawModel.slice(0, 26)})` : '';
     if ($('asp-vip')) $('asp-vip').value = rec.vip || '';
@@ -708,6 +713,115 @@
     };
   }
 
+  // ---------- Bulk Order Compare (Capacity Tab) ----------
+  let lastBulkMissing = [];
+  function parsePastedOrderNumbers(raw) {
+    const text = String(raw || '');
+    const astMatches = text.match(/\bASTH\d{10,20}\b/gi) || [];
+    const seen = new Set();
+    const out = [];
+    astMatches.forEach(m => {
+      const code = m.toUpperCase();
+      if (!seen.has(code)) { seen.add(code); out.push(code); }
+    });
+    // Fallback: if user pasted non-ASTH order numbers (10-20 digits per line)
+    if (!out.length) {
+      text.split(/[\r\n,\t; ]+/).map(s => s.trim()).forEach(tok => {
+        if (/^[A-Z0-9_-]{8,24}$/i.test(tok) && /\d{6,}/.test(tok)) {
+          const code = tok.toUpperCase();
+          if (!seen.has(code)) { seen.add(code); out.push(code); }
+        }
+      });
+    }
+    return out;
+  }
+
+  function runBulkCompare() {
+    const box = $('bulk-compare-box');
+    const resEl = $('bulk-result');
+    const copyMissBtn = $('btn-bulk-copy-miss');
+    if (!box || box.classList.contains('hidden') || !resEl) return;
+
+    const pasted = parsePastedOrderNumbers($('inp-bulk-so') ? $('inp-bulk-so').value : '');
+    if (!pasted.length) {
+      resEl.classList.add('hidden');
+      resEl.innerHTML = '';
+      if (copyMissBtn) copyMissBtn.classList.add('hidden');
+      lastBulkMissing = [];
+      return;
+    }
+
+    const dayCases = (state.casesByDate && state.casesByDate[state.selectedDate]) || [];
+    const daySet = new Set();
+    dayCases.forEach(c => {
+      if (c && c.so) daySet.add(String(c.so).trim().toUpperCase());
+      const rawTxt = String((c && c.rawText) || '');
+      (rawTxt.match(/\bASTH\d{10,20}\b/gi) || []).forEach(x => daySet.add(x.toUpperCase()));
+    });
+
+    const missing = pasted.filter(code => !daySet.has(code));
+    const matchedCount = pasted.length - missing.length;
+    lastBulkMissing = missing;
+
+    const dateLbl = window.OrderCapacityParser.formatDateLabel(state.selectedDate) || state.selectedDate || '-';
+    resEl.classList.remove('hidden');
+
+    if (!missing.length) {
+      if (copyMissBtn) copyMissBtn.classList.add('hidden');
+      resEl.innerHTML = `<div class="bulk-ok-banner">✅ ตรงทั้งหมด ${matchedCount}/${pasted.length} เคส (วันที่ ${esc(dateLbl)})</div>`;
+      return;
+    }
+
+    if (copyMissBtn) copyMissBtn.classList.remove('hidden');
+    resEl.innerHTML = `
+      <div class="bulk-summary" style="margin-bottom:5px;">
+        <span>วันที่ ${esc(dateLbl)}: ตรง ${matchedCount}/${pasted.length}</span>
+        <span style="color:#DC2626;">ไม่เจอ ${missing.length} เคส</span>
+      </div>
+      <div class="bulk-missing-list">
+        ${missing.map(code => `
+          <div class="bulk-miss-item">
+            <span>🔴 ${esc(code)}</span>
+            <button type="button" class="btn btn-ghost btn-xs" data-miss-copy="${esc(code)}" style="color:#B91C1C;background:#FEE2E2;">ก๊อป</button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    resEl.querySelectorAll('[data-miss-copy]').forEach(btn => {
+      btn.onclick = () => {
+        const c = btn.dataset.missCopy;
+        navigator.clipboard.writeText(c).then(() => setStatus(`📋 ก๊อปเลขที่ไม่เจอ: ${c}`)).catch(() => {});
+      };
+    });
+  }
+
+  if ($('btn-bulk-toggle')) {
+    $('btn-bulk-toggle').onclick = () => {
+      const box = $('bulk-compare-box');
+      if (!box) return;
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        $('inp-bulk-so')?.focus();
+        runBulkCompare();
+      }
+    };
+  }
+  if ($('inp-bulk-so')) $('inp-bulk-so').oninput = runBulkCompare;
+  if ($('btn-bulk-clear')) {
+    $('btn-bulk-clear').onclick = () => {
+      if ($('inp-bulk-so')) $('inp-bulk-so').value = '';
+      runBulkCompare();
+    };
+  }
+  if ($('btn-bulk-copy-miss')) {
+    $('btn-bulk-copy-miss').onclick = () => {
+      if (!lastBulkMissing.length) return;
+      navigator.clipboard.writeText(lastBulkMissing.join('\n'))
+        .then(() => setStatus(`📋 ก๊อปปี้เลข Order ที่ไม่เจอ ${lastBulkMissing.length} รายการแล้ว`))
+        .catch(() => setStatus('⚠️ คัดลอกไม่สำเร็จ'));
+    };
+  }
+
   async function refreshFeishuStatus() {
     const crmEl = $('fs-crm-status');
     const techEl = $('fs-tech-status');
@@ -727,14 +841,27 @@
     }
     const t = techRes && techRes.ok ? techRes.packet : null;
     if (techEl) {
-      if (t && (t.so || t.jobId)) {
+      const soCode = t && (t.soNumber || t.so || t.jobId);
+      if (soCode) {
+        const cust = t.customer || t.customerName || '';
+        const colCnt = Array.isArray(t.columns) ? t.columns.length : 0;
+        const picCnt = Array.isArray(t.columns) ? t.columns.filter(x => x && (x.type === 'image' || x.type === 'images' || x.type === 'video')).length : 0;
         techEl.classList.add('ready');
-        techEl.textContent = `✅ พร้อมวาง: ${t.so || t.jobId}${t.customerName ? ' · ' + t.customerName : ''}`;
+        techEl.textContent = `✅ พร้อมอัปโหลด: ${soCode}${cust ? ' · ' + cust : ''} (${colCnt} ช่อง / ${picCnt} ช่องสื่อ)`;
       } else {
         techEl.classList.remove('ready');
-        techEl.textContent = 'ยังไม่มีเคสที่ส่งมาจากหลังบ้านช่าง (admin.html)';
+        techEl.textContent = 'ยังไม่มีเคส — กดปุ่ม "⚡ ส่งเคสนี้เข้า Extension" ในหน้าหลังบ้านช่าง (admin.html)';
       }
     }
+  }
+
+  // Live auto-refresh when admin.html or PCT-CRM pushes a case!
+  if (chrome.storage && chrome.storage.onChanged) {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'local' && (changes.pctActiveCase || changes.pct_feishu_crm_case_v2)) {
+        refreshFeishuStatus();
+      }
+    });
   }
 
   async function extractFromXiaomiAsp() {
@@ -786,9 +913,26 @@
   $('btn-fs-open-837').onclick = () => chrome.tabs.create({ url: 'https://mi-p.feishu.cn/sheets/ByETsEvWuhIPVRtSu7McB3TWnTg?sheet=837dc7' });
   $('btn-fs-open-admin').onclick = () => chrome.tabs.create({ url: 'https://thadaaaaaaa.github.io/PCT-Technician888/admin.html' });
   $('btn-fs-open-why0de').onclick = () => chrome.tabs.create({ url: 'https://mi-p.feishu.cn/sheets/ByETsEvWuhIPVRtSu7McB3TWnTg?sheet=WHY0De' });
+  if ($('btn-fs-import-clip')) {
+    $('btn-fs-import-clip').onclick = async () => {
+      try {
+        const txt = await navigator.clipboard.readText();
+        if (!txt || !txt.startsWith('PCT_FEISHU_JOB:')) {
+          setStatus('⚠️ ไม่พบเคสในคลิปบอร์ด — กดปุ่ม "⚡ ส่งเคสนี้เข้า Extension" ใน admin.html ก่อนครับ');
+          return;
+        }
+        const packet = JSON.parse(txt.slice('PCT_FEISHU_JOB:'.length));
+        await sendBg({ type: 'PCT_SAVE_ACTIVE_CASE', packet });
+        await refreshFeishuStatus();
+        setStatus(`✅ ดึงเคส ${packet.soNumber || ''} เข้า Upload Pic Feishu แล้ว!`);
+      } catch (err) {
+        setStatus('⚠️ อ่านคลิปบอร์ดไม่สำเร็จ: ' + (err && err.message ? err.message : err));
+      }
+    };
+  }
   $('btn-fs-toggle-tech-panel').onclick = async () => {
     const res = await sendBg({ type: 'PCT_TOGGLE_TECH_PANEL' });
-    if (res && res.ok) setStatus('🚀 เปิด/ปิดแผงวาง 18 ช่องบน Feishu แล้ว');
+    if (res && res.ok) setStatus('🚀 เปิด/ปิดแผงวางรูป+18 ช่องบน Feishu แล้ว');
     else setStatus('⚠️ ' + ((res && res.error) || 'เปิดหน้า Feishu (WHY0De) ก่อนกดปุ่มนี้'));
   };
 

@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "PCT Order & Feishu Helper (Side Panel v3.1)",
+  "name": "PCT Order & Upload Pic Feishu Helper (v3.2)",
   "short_name": "PCT Helper",
-  "version": "3.1.0",
-  "description": "แถบข้าง Chrome Side Panel รวม 3 เครื่องมือ: (1) Order Capacity เช็ค/เรียงเคสตามวัน (2) XMS → Orders รองรับทั้ง Service Order ปกติและ Sales Order VIP (A–N) (3) วางแถว Feishu ทั้ง CRM (837dc7) และช่าง (WHY0De)",
+  "version": "3.2.0",
+  "description": "แถบข้าง Chrome Side Panel รวม 3 เครื่องมือ: (1) Capacity เช็ค & เทียบเลข Order จาก Feishu (2) XMS → Orders ปกติ/VIP (H=waiting, I=NO) (3) Upload Pic Feishu 18 ช่อง+รูป",
   "icons": {
     "48": "icon48.png",
     "128": "icon128.png"

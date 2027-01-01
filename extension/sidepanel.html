@@ -23,7 +23,7 @@
     <nav class="main-tabs">
       <button id="tab-btn-capacity" class="main-tab-btn active" type="button">📅 Capacity</button>
       <button id="tab-btn-asp" class="main-tab-btn" type="button">📋 XMS → Orders</button>
-      <button id="tab-btn-feishu" class="main-tab-btn" type="button">🚀 Feishu</button>
+      <button id="tab-btn-feishu" class="main-tab-btn" type="button">📸 Upload Pic Feishu</button>
     </nav>
 
     <section id="settings-box" class="settings-box hidden">
@@ -78,10 +78,23 @@
             <button class="seg-btn sort-btn" data-sort="so">เลข SO</button>
           </div>
           <div class="row">
+            <button id="btn-bulk-toggle" class="btn btn-pri btn-xs" title="วางเลข Order จาก Feishu เพื่อเทียบว่าตรงกับวันนี้ไหม">🔍 เทียบ Order</button>
             <button id="btn-copy-all" class="btn btn-out btn-xs" title="ก๊อปปี้เลข SO ที่แสดงอยู่ทั้งหมด">📋 ทั้งหมด</button>
             <button id="btn-clear-checks" class="btn btn-ghost btn-xs danger-txt" title="ล้างติ๊กถูกของวันที่เลือก">🧹 ล้างติ๊ก</button>
           </div>
         </div>
+      </div>
+
+      <div id="bulk-compare-box" class="bulk-box hidden">
+        <div class="row between">
+          <span class="mini-label" style="color:#0F4C81;">🔍 วางเลข Order จาก Feishu (ทีละ 20+ รายการได้)</span>
+          <div class="row">
+            <button id="btn-bulk-copy-miss" class="btn btn-out btn-xs hidden" type="button">📋 ก๊อปที่ไม่เจอ</button>
+            <button id="btn-bulk-clear" class="btn btn-ghost btn-xs" type="button">ล้าง</button>
+          </div>
+        </div>
+        <textarea id="inp-bulk-so" class="inp mono" placeholder="วางเลข ASTH... หรือก๊อปคอลัมน์จาก Feishu มาวางตรงนี้ ระบบจะเทียบกับวันที่เลือกแล้วขึ้นสีแดงเฉพาะที่ไม่เจอทันที"></textarea>
+        <div id="bulk-result" class="hidden"></div>
       </div>
     </section>
 
@@ -153,6 +166,21 @@
 
         <div class="asp-grid-2">
           <label class="asp-field">
+            <span>H: Status</span>
+            <input id="asp-status" class="inp" type="text" value="waiting" placeholder="waiting" />
+          </label>
+          <label class="asp-field">
+            <span>I: Fill on File</span>
+            <select id="asp-fill" class="inp">
+              <option value="NO" selected>NO</option>
+              <option value="YES">YES</option>
+              <option value="">(ว่าง)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="asp-grid-2">
+          <label class="asp-field">
             <span>M: VIP / KOL</span>
             <select id="asp-vip" class="inp">
               <option value="">ปกติ (ว่าง)</option>
@@ -172,7 +200,7 @@
         </div>
 
         <div class="asp-note">
-          💡 รองรับทั้งหน้า <strong>Service Order Details</strong> และหน้า <strong>Sales Order Details (VIP)</strong> · ช่อง <code>H–K</code> เว้นว่างตรงตำแหน่งอัตโนมัติ
+          💡 ค่าเริ่มต้น <code>H = waiting</code>, <code>I = NO</code> · ช่อง <code>J–K</code> (วัน/เวลานัด) เว้นว่างตรงตำแหน่งอัตโนมัติ
         </div>
 
         <div class="asp-copy-bar">
@@ -182,8 +210,22 @@
       </div>
     </main>
 
-    <!-- TAB 3: Feishu (CRM 837dc7 + Technician WHY0De) -->
+    <!-- TAB 3: Upload Pic Feishu (Technician WHY0De + CRM 837dc7) -->
     <main id="feishu-view" class="asp-view hidden">
+      <div class="asp-card">
+        <div class="asp-card-hdr">
+          <span>📸 <strong>Upload Pic Feishu (WHY0De · 18 ช่อง+รูป)</strong></span>
+          <button id="btn-fs-tech-clear" class="btn btn-ghost btn-xs" type="button">ล้างเคส</button>
+        </div>
+        <div id="fs-tech-status" class="fs-staged">ยังไม่มีเคส — กดปุ่ม "⚡ ส่งเคสนี้เข้า Extension" ในหน้าหลังบ้านช่าง (admin.html)</div>
+        <button id="btn-fs-toggle-tech-panel" class="btn btn-teal asp-big-btn" type="button">🚀 เปิดแผงวางรูป + 18 ช่องบน Feishu</button>
+        <div class="row">
+          <button id="btn-fs-import-clip" class="btn btn-amber btn-sm" type="button" style="flex:1;" title="ดึงเคสที่เพิ่งกดส่งจากคลิปบอร์ดเข้า Extension ทันที">📋 ดึงจากคลิปบอร์ด</button>
+          <button id="btn-fs-open-admin" class="btn btn-out btn-sm" type="button" style="flex:1;">เปิดหลังบ้านช่าง ↗</button>
+        </div>
+        <button id="btn-fs-open-why0de" class="btn btn-suc btn-sm" type="button">เปิดชีท Feishu (WHY0De) ↗</button>
+      </div>
+
       <div class="asp-card">
         <div class="asp-card-hdr">
           <span>📋 <strong>CRM → Feishu (ชีท 837dc7)</strong></span>
@@ -196,21 +238,8 @@
         </div>
       </div>
 
-      <div class="asp-card">
-        <div class="asp-card-hdr">
-          <span>🔧 <strong>ช่าง → Feishu (ชีท WHY0De · 18 ช่อง+รูป)</strong></span>
-          <button id="btn-fs-tech-clear" class="btn btn-ghost btn-xs" type="button">ล้างเคส</button>
-        </div>
-        <div id="fs-tech-status" class="fs-staged">ยังไม่มีเคสที่ส่งมาจากหลังบ้านช่าง (admin.html)</div>
-        <button id="btn-fs-toggle-tech-panel" class="btn btn-teal asp-big-btn" type="button">🚀 เปิด/ปิดแผงวาง 18 ช่องบนหน้า Feishu</button>
-        <div class="row">
-          <button id="btn-fs-open-admin" class="btn btn-out btn-sm" type="button" style="flex:1;">เปิดหลังบ้านช่าง ↗</button>
-          <button id="btn-fs-open-why0de" class="btn btn-suc btn-sm" type="button" style="flex:1;">เปิด Feishu WHY0De ↗</button>
-        </div>
-      </div>
-
       <div class="asp-note">
-        💡 วิธีวางลง Feishu: ส่งเคสจากหน้า <strong>CRM</strong> หรือ <strong>หลังบ้านช่าง</strong> แล้วสลับมาแท็บ Feishu ที่ตรงกัน (<code>837dc7</code> หรือ <code>WHY0De</code>) แผงวางอัตโนมัติจะพร้อมทำงานทันทีครับ
+        💡 วิธีอัปโหลดรูปเข้า Feishu: เปิดใบงานใน <strong>admin.html</strong> → กด <strong>⚡ ส่งเคสนี้เข้า Extension</strong> → สลับมาแท็บ <strong>Feishu (WHY0De)</strong> แล้วกดปุ่มเขียวด้านบนเพื่อเริ่มวางรูปฝังในเซลล์อัตโนมัติ
       </div>
     </main>
 
