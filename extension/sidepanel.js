@@ -269,7 +269,7 @@
       phone: $('asp-phone').value.trim(),
       address: $('asp-address').value.trim(),
       postCode: $('asp-postcode').value.trim(),
-      status: $('asp-status').value.trim() || 'waiting',
+      status: $('asp-status').value.trim() || 'Waiting confirm date',
       fillOnFile: $('asp-fill').value.trim(),
       model: $('asp-model').value.trim(),
       vip: $('asp-vip').value.trim(),
@@ -285,8 +285,8 @@
     $('asp-phone').value = rec.phone || '';
     $('asp-address').value = rec.address || '';
     $('asp-postcode').value = rec.postCode || '';
-    $('asp-status').value = rec.status || 'waiting';
-    $('asp-fill').value = rec.fillOnFile !== undefined ? rec.fillOnFile : 'NO';
+    $('asp-status').value = rec.status || 'Waiting confirm date';
+    $('asp-fill').value = rec.fillOnFile !== undefined ? rec.fillOnFile : 'No';
     $('asp-model').value = rec.model || '';
     $('asp-raw-model').textContent = (rec.rawModel && rec.rawModel !== rec.model) ? `(${rec.rawModel.slice(0, 24)})` : '';
     $('asp-vip').value = rec.vip || '';
