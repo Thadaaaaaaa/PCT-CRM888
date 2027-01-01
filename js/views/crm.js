@@ -755,21 +755,23 @@
         const d = res && res.data;
         if (!d) return window.PCT.ui.toast(`ไม่พบเลข SO ${so} ใน Google Sheet`, 'warning');
         draft.so = d.so || so;
-        draft.doNumber = d.deliveryOrder || '';
-        draft.customerName = d.name || '';
+        draft.doNumber = d.doNumber || d.deliveryOrder || '';
+        draft.customerName = d.customerName || d.name || '';
         draft.phone = d.phone || '';
         draft.address = d.address || '';
-        draft.postcode = d.postCode || logic.extractPostcode(d.address);
+        draft.postcode = d.postcode || d.postCode || logic.extractPostcode(d.address);
         draft.model = d.model || '';
-        draft.apptDate = window.PCT.config.normalizeIso(d.appointmentDate);
-        draft.apptTime = d.appointmentTime || '';
-        draft.noted = d.noted || '';
+        draft.apptDate = window.PCT.config.normalizeIso(d.apptDate || d.appointmentDate);
+        draft.apptTime = d.apptTime || d.appointmentTime || '';
+        draft.noted = d.columnQContent || d.noted || '';
         draft.noted2 = d.noted2 || '';
-        draft.cls = d.difficulty || '';
+        draft.cls = d.cls || d.difficulty || '';
         draft.conceal = d.conceal || '';
+        if (d.status) draft.status = d.status;
+        if (d.productType) draft.productType = d.productType;
         draft.lineMessages = {};
         renderWorkspaceTab(mount);
-        window.PCT.ui.toast(`โหลดข้อมูล SO ${so} จาก Google Sheet แล้ว`, 'success');
+        window.PCT.ui.toast(`โหลดข้อมูล SO ${so} (แถว ${d.rowNumber || '-'}) จากแท็บ Orders แล้ว`, 'success');
       } catch (err) {
         window.PCT.ui.toast('ค้นหาไม่สำเร็จ: ' + err.message, 'danger');
       } finally {
@@ -791,7 +793,7 @@
       const btn = document.getElementById('crmSaveSheetBtn');
       btn.disabled = true;
       try {
-        await window.PCT.api.saveCRMCase({
+        const saveRes = await window.PCT.api.saveCRMCase({
           columnA: saved.caseReceivedDate,
           so: saved.so,
           doNumber: saved.doNumber,
@@ -812,7 +814,8 @@
           columnQContent: logic.buildColumnO(saved),
           noted2: saved.noted2
         });
-        window.PCT.ui.toast(`บันทึกเคส ${saved.so} ลง Google Sheet เรียบร้อย`, 'success');
+        window.PCT.ui.toast(`✅ บันทึกเคส ${saved.so} ลงแท็บ Orders (แถว ${saveRes.rowNumber || '-'}) เรียบร้อย`, 'success');
+        loadOrderSchedulesQueueStrip();
       } catch (err) {
         window.PCT.ui.toast('บันทึกในเครื่องแล้ว แต่ส่งเข้า Google Sheet ไม่สำเร็จ: ' + err.message, 'warning');
       } finally {
@@ -835,7 +838,7 @@
       bindSavedTableListeners();
     });
 
-    function pushCaseToFeishuExtension(c) {
+    async function pushCaseToFeishuExtension(c) {
       const payload = {
         caseReceivedDate: c.caseReceivedDate || '',
         so: c.so || '',
@@ -850,18 +853,32 @@
         model: c.model || '',
         vip: c.vip || 'General',
         serviceType: c.serviceType || c.productType || '',
-        difficulty: c.difficulty || '',
+        difficulty: c.cls || c.difficulty || '',
         conceal: c.conceal || '',
         noted: logic.buildColumnO(c) || c.noted || ''
       };
       window.postMessage({ source: 'PCT_CRM_V2', type: 'PUSH_FEISHU_ROW', caseData: payload }, window.location.origin);
-      const tsv = [
+      const vals = [
         payload.caseReceivedDate, payload.so, payload.doNumber, payload.customerName,
         payload.phone, payload.address, payload.postcode, payload.callStatus,
         payload.appointmentDate, payload.appointmentTime, payload.model, payload.vip,
         payload.serviceType, payload.difficulty, payload.conceal, payload.noted
-      ].map(v => String(v || '').replace(/[\t\r\n]+/g, ' ').trim()).join('\t');
-      window.PCT.ui.copyText(tsv, `🚀 ส่งเคส ${payload.so || payload.customerName} เข้า PCT Ops Helper + คัดลอกแถวแนวนอนแล้ว!`);
+      ].map(v => String(v || '').replace(/[\t\r\n]+/g, ' ').trim());
+      const tsv = vals.join('\t');
+      const htmlTable = `<table><tbody><tr>${vals.map(v => `<td>${escapeHtml(v)}</td>`).join('')}</tr></tbody></table>`;
+      try {
+        if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+          await navigator.clipboard.write([
+            new ClipboardItem({
+              'text/html': new Blob([htmlTable], { type: 'text/html' }),
+              'text/plain': new Blob([tsv], { type: 'text/plain' })
+            })
+          ]);
+          window.PCT.ui.toast(`🚀 ส่งเคส ${payload.so || payload.customerName} + คัดลอกตารางแนวนอนพร้อมวาง Feishu แล้ว!`, 'success');
+          return;
+        }
+      } catch (_) {}
+      window.PCT.ui.copyText(tsv, `🚀 ส่งเคส ${payload.so || payload.customerName} เข้า PCT Ops Helper แล้ว!`);
     }
 
     document.getElementById('crmPushFeishuBtn')?.addEventListener('click', () => {
@@ -879,6 +896,10 @@
       if (bFs) bFs.className = queueFilterMode === 'feishu' ? 'btn btn-primary btn-sm' : 'btn btn-soft btn-sm';
       try {
         const res = await window.PCT.api.fetchDashboard({ dateField: 'coming' });
+        if (res && res.isFallback) {
+          strip.innerHTML = `<div style="font-size:12.5px;color:#B91C1C;padding:6px 2px;">⚠️ ยังเชื่อมต่อชีท Order Schedules ไม่ได้ — กด <strong>🔄 รีเฟรช</strong> เพื่อลองใหม่</div>`;
+          return;
+        }
         const raw = (res && res.orders && Array.isArray(res.orders.items)) ? res.orders.items : [];
         const pending = raw.filter(o => {
           const stStr = String(o.status || '').toLowerCase();

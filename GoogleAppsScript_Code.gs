@@ -1537,94 +1537,74 @@ function handleXmsAutoIngest_(payload) {
   lock.waitLock(20000);
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = findMasterOrderSheet_(ss);
-    if (!sheet) throw new Error('ไม่พบชีท Order หลักที่มีคอลัมน์ SO');
-
-    var lastRow = sheet.getLastRow();
-    var lastCol = Math.max(1, sheet.getLastColumn());
-    var headers = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(function (h) {
-      return String(h || '').trim();
-    });
-
-    var colIdx = function (rx) {
-      for (var i = 0; i < headers.length; i++) {
-        if (rx.test(headers[i])) return i;
-      }
-      return -1;
-    };
-
-    var iDate = colIdx(/^date$|received|วันที่/i);
-    var iSo = colIdx(/^so$|service\s*order|work\s*order/i);
-    var iDo = colIdx(/delivery|\bdo\b/i);
-    var iName = colIdx(/customer|name|ชื่อ/i);
-    var iPhone = colIdx(/phone|tel|เบอร์/i);
-    var iAddr = colIdx(/address|ที่อยู่/i);
-    var iPost = colIdx(/post\s*code|zip|รหัสไปรษณีย์/i);
-    var iZone = colIdx(/zone|โซน/i);
-    var iStatus = colIdx(/^status$|สถานะ/i);
-    var iFill = colIdx(/fill\s*on\s*file|feishu/i);
-    var iModel = colIdx(/model|product|รุ่น/i);
-    var iType = colIdx(/^type$|service\s*type|ประเภท/i);
-    var iNoted = colIdx(/note|remark|หมายเหตุ/i);
-
-    if (iSo < 0) throw new Error('ไม่พบคอลัมน์ SO ในชีทหลัก');
-
-    var existingSoSet = {};
-    if (lastRow >= 2) {
-      var soVals = sheet.getRange(2, iSo + 1, lastRow - 1, 1).getDisplayValues();
-      for (var r = 0; r < soVals.length; r++) {
-        var existing = String(soVals[r][0] || '').trim().toUpperCase();
-        if (existing) existingSoSet[existing] = true;
-      }
-    }
+    var sheet = getSheet_(CONFIG.SHEETS.ORDERS);
+    if (!sheet) throw new Error('ไม่พบแท็บ Orders ในไฟล์ Order Schedules');
 
     var todayBkk = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd');
     var addedSoList = [];
     var skipped = 0;
-    var rowsToAppend = [];
 
     for (var k = 0; k < orders.length; k++) {
       var o = orders[k] || {};
-      var so = String(o.so || '').trim().toUpperCase();
+      var so = clean_(o.so).toUpperCase();
       if (!so) continue;
-      if (existingSoSet[so]) {
+      if (findRowByValue_(sheet, 2, so)) {
         skipped++;
         continue;
       }
-      existingSoSet[so] = true;
-      addedSoList.push(so);
 
-      var pc = String(o.postcode || '').replace(/\D/g, '').slice(0, 5);
-      var zoneLabel = resolveZoneByPostcode_(pc);
-
-      var row = new Array(headers.length).fill('');
-      if (iDate >= 0) row[iDate] = "'" + (String(o.caseReceivedDate || todayBkk).slice(0, 10));
-      if (iSo >= 0) row[iSo] = so;
-      if (iDo >= 0) row[iDo] = String(o.doNumber || '');
-      if (iName >= 0) row[iName] = String(o.customerName || '');
-      if (iPhone >= 0 && o.phone) row[iPhone] = "'" + String(o.phone).replace(/^'+/, '');
-      if (iAddr >= 0) row[iAddr] = String(o.address || '');
-      if (iPost >= 0 && pc) row[iPost] = "'" + pc;
-      if (iZone >= 0 && zoneLabel) row[iZone] = zoneLabel;
-      if (iStatus >= 0) row[iStatus] = String(o.status || 'New / รอติดต่อ');
-      if (iFill >= 0) row[iFill] = 'No';
-      if (iModel >= 0) row[iModel] = String(o.model || '');
-      if (iType >= 0) row[iType] = String(o.serviceType || '');
-      if (iNoted >= 0) {
-        var noteParts = ['[XMS Auto]'];
-        if (zoneLabel && iZone < 0) noteParts.push(zoneLabel);
-        if (o.applicationTime) noteParts.push('AppTime: ' + o.applicationTime);
-        if (o.serviceWay) noteParts.push(o.serviceWay);
-        row[iNoted] = noteParts.join(' · ');
+      var rowNumber = Math.max(2, findLastDataRowByCol_(sheet, 2) + 1);
+      if (rowNumber > 2) {
+        var source = sheet.getRange(rowNumber - 1, 1, 1, CONFIG.ORDER_COLUMNS);
+        var target = sheet.getRange(rowNumber, 1, 1, CONFIG.ORDER_COLUMNS);
+        source.copyTo(target, SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+        source.copyTo(target, SpreadsheetApp.CopyPasteType.PASTE_DATA_VALIDATION, false);
       }
-      rowsToAppend.push(row);
+
+      var pc = clean_(o.postcode).replace(/\D/g, '').slice(0, 5);
+      var noteParts = ['[XMS Auto]'];
+      if (o.applicationTime) noteParts.push('AppTime: ' + clean_(o.applicationTime));
+      if (o.serviceWay) noteParts.push(clean_(o.serviceWay));
+
+      sheet.getRange(rowNumber, 1, 1, 11).setValues([[
+        toSheetDate_(o.caseReceivedDate || todayBkk),
+        so,
+        clean_(o.doNumber),
+        clean_(o.customerName),
+        clean_(o.phone),
+        clean_(o.address),
+        pc,
+        'Waiting confirm date',
+        'No',
+        '',
+        ''
+      ]]);
+      applyPostcodeZoneColor_(sheet, rowNumber, pc);
+      formatOrderDateCells_(sheet, rowNumber);
+
+      var modelCell = sheet.getRange(rowNumber, 12);
+      var modelTemplateValidation = sheet.getRange(2, 12).getDataValidation();
+      if (modelTemplateValidation && !orderValidationAcceptsValue_(modelTemplateValidation, clean_(o.model))) {
+        modelCell.clearDataValidations();
+      }
+      sheet.getRange(rowNumber, 12, 1, 7).setValues([[
+        clean_(o.model),
+        'General',
+        clean_(o.serviceType) || 'Installation only',
+        '',
+        '',
+        noteParts.join(' · '),
+        ''
+      ]]);
+      restoreOrderDropdownValidation_(sheet, rowNumber);
+      sheet.setRowHeightsForced(rowNumber, 1, CONFIG.ORDER_ROW_HEIGHT);
+      addedSoList.push(so);
     }
 
-    if (rowsToAppend.length) {
-      var startRow = findLastDataRowByCol_(sheet, iSo + 1) + 1;
-      sheet.getRange(startRow, 1, rowsToAppend.length, headers.length).setValues(rowsToAppend);
+    if (addedSoList.length) {
+      invalidateOrderCache_();
+      SpreadsheetApp.flush();
     }
-
     appendXmsSyncLog_(ss, addedSoList.length, skipped, addedSoList);
     return {
       ok: true,

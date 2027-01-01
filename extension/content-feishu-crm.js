@@ -53,12 +53,27 @@
     `;
     bar.querySelector('#pctFsPaste').addEventListener('click', async e => {
       const btn = e.currentTarget;
-      const tsv = cols.map(h => resolveField(h, stagedCase)).join('\t');
-      try { await navigator.clipboard.writeText(tsv); } catch (_) {}
-      try { document.execCommand('paste'); } catch (_) {}
+      const vals = cols.map(h => resolveField(h, stagedCase));
+      const tsv = vals.join('\t');
+      const escHtml = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const htmlTable = `<table><tbody><tr>${vals.map(v => `<td>${escHtml(v)}</td>`).join('')}</tr></tbody></table>`;
+      try {
+        if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+          await navigator.clipboard.write([
+            new ClipboardItem({
+              'text/html': new Blob([htmlTable], { type: 'text/html' }),
+              'text/plain': new Blob([tsv], { type: 'text/plain' })
+            })
+          ]);
+        } else {
+          await navigator.clipboard.writeText(tsv);
+        }
+      } catch (_) {
+        try { await navigator.clipboard.writeText(tsv); } catch (__) {}
+      }
       const orig = btn.textContent;
-      btn.textContent = '✅ คัดลอกแถวแนวนอนแล้ว — กด Ctrl+V วางได้เลย!';
-      setTimeout(() => { btn.textContent = orig; }, 2400);
+      btn.textContent = '✅ คัดลอกแถวแนวนอนแล้ว — คลิกช่องแรกแล้วกด Ctrl+V!';
+      setTimeout(() => { btn.textContent = orig; }, 2800);
     });
     bar.querySelector('#pctFsCal').addEventListener('click', () => {
       const raw = window.prompt('วางแถวหัวคอลัมน์จาก Feishu (คั่นด้วย Tab):', cols.join('\t'));

@@ -191,10 +191,28 @@ async function pushOrdersToOrderSchedules(orders) {
 
 chrome.alarms.onAlarm.addListener(async alarm => {
   if (alarm.name !== HOURLY_ALARM_NAME) return;
+  const settings = await getSettings();
+  if (!settings.hourlyAutoSync) return;
   const xmsTabs = await chrome.tabs.query({ url: 'https://sg2.asp.mi.com/*' });
-  for (const tab of xmsTabs) {
-    if (tab.id) chrome.tabs.sendMessage(tab.id, { type: 'XMS_RUN_SCAN', clickSearch: true, autoPushToSheet: true }).catch(() => {});
+  if (xmsTabs.length) {
+    for (const tab of xmsTabs) {
+      if (tab.id) chrome.tabs.sendMessage(tab.id, { type: 'XMS_RUN_SCAN', clickSearch: true, autoPushToSheet: true }).catch(() => {});
+    }
+    return;
   }
+  // If no XMS tab is open (or browser was minimized/tab closed), open XMS in a background tab, scan & push, then close!
+  try {
+    const bgTab = await chrome.tabs.create({ url: XMS_ORDER_HOME_URL, active: false });
+    if (bgTab && bgTab.id) {
+      const tabId = bgTab.id;
+      setTimeout(() => {
+        chrome.tabs.sendMessage(tabId, { type: 'XMS_RUN_SCAN', clickSearch: true, autoPushToSheet: true }).catch(() => {});
+      }, 6500);
+      setTimeout(() => {
+        chrome.tabs.remove(tabId).catch(() => {});
+      }, 16000);
+    }
+  } catch (_) {}
 });
 
 chrome.notifications.onClicked.addListener(async () => {

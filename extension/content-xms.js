@@ -34,16 +34,32 @@
     const so = (sIdMatch && sIdMatch[1]) || (bodyText.match(/\b(ASTH\d{10,20})\b/i) || [])[1] || '';
     if (!so) return null;
     const pick = rx => { const m = bodyText.match(rx); return m && m[1] ? m[1].replace(/\s+/g, ' ').trim() : ''; };
-    const address = pick(/(?:Address|Service\s*Address|详细地址|地址)\s*[:：]\s*([^\n\r]{5,180})/i);
+    // Sibling DOM walker for HIUI/AntD description items (label + value in adjacent elements)
+    const kvPairs = {};
+    document.querySelectorAll('td, th, dt, dd, label, [class*="label"], [class*="title"]').forEach(el => {
+      const k = cleanText(el).replace(/[:：]$/, '').toLowerCase();
+      if (!k || k.length > 40) return;
+      const sib = el.nextElementSibling;
+      const v = sib ? cleanText(sib) : '';
+      if (v && v.length < 200 && !kvPairs[k]) kvPairs[k] = v;
+    });
+    const pickKv = keys => {
+      for (const k of keys) {
+        for (const pk in kvPairs) { if (pk.includes(k) && kvPairs[pk]) return kvPairs[pk]; }
+      }
+      return '';
+    };
+    const address = pickKv(['service address', 'address', '详细地址', '地址']) || pick(/(?:Address|Service\s*Address|详细地址|地址)\s*[:：]\s*([^\n\r]{5,180})/i);
+    const postcode = pickKv(['post code', 'postcode', 'zip', '邮编']) || pick(/(?:Post\s*Code|Zip\s*Code|Postal\s*Code|邮编)\s*[:：]\s*(\d{5})/i) || (address.match(/\b(\d{5})\b/) || [])[1] || '';
     return {
       so: so.toUpperCase(),
-      orderNumber: pick(/(?:Delivery\s*Order|Order\s*No|Sales\s*Order|订单号)\s*[:：]\s*([A-Z0-9_-]{6,30})/i),
-      customerName: pick(/(?:Customer\s*Name|Contact\s*Name|Name|姓名|联系人)\s*[:：]\s*([^\n\r]{2,60})/i),
-      customerPhone: pick(/(?:Phone|Mobile|Tel|联系电话|手机)\s*[:：]\s*([0-9+\-\s]{8,20})/i),
+      orderNumber: pickKv(['delivery order', 'order no', 'sales order', '订单号']) || pick(/(?:Delivery\s*Order|Order\s*No|Sales\s*Order|订单号)\s*[:：]\s*([A-Z0-9_-]{6,30})/i),
+      customerName: pickKv(['customer name', 'contact name', '联系人', '姓名']) || pick(/(?:Customer\s*Name|Contact\s*Name|Name|姓名|联系人)\s*[:：]\s*([^\n\r]{2,60})/i),
+      customerPhone: pickKv(['phone', 'mobile', 'tel', '联系电话', '手机']) || pick(/(?:Phone|Mobile|Tel|联系电话|手机)\s*[:：]\s*([0-9+\-\s]{8,20})/i),
       address,
-      postcode: pick(/(?:Post\s*Code|Zip\s*Code|Postal\s*Code|邮编)\s*[:：]\s*(\d{5})/i) || (address.match(/\b(\d{5})\b/) || [])[1] || '',
-      product: pick(/(?:Product\s*Name|Model|Goods\s*Name|产品名称|型号)\s*[:：]\s*([^\n\r]{3,100})/i),
-      serviceType: pick(/(?:Service\s*Type|服务类型)\s*[:：]\s*([^\n\r]{2,50})/i),
+      postcode,
+      product: pickKv(['product name', 'model', 'goods name', '产品名称', '型号']) || pick(/(?:Product\s*Name|Model|Goods\s*Name|产品名称|型号)\s*[:：]\s*([^\n\r]{3,100})/i),
+      serviceType: pickKv(['service type', '服务类型']) || pick(/(?:Service\s*Type|服务类型)\s*[:：]\s*([^\n\r]{2,50})/i),
       serviceWay: 'On-site',
       status: 'OrderDetail',
       applicationTime: ''
@@ -96,8 +112,26 @@
         });
       }
     });
+
+    // Fallback Layer 2: Generic table rows containing ASTH... if HIUI class names changed
+    if (items.length === 0) {
+      document.querySelectorAll('tr, [role="row"]').forEach(rowEl => {
+        const txt = cleanText(rowEl);
+        const m = txt.match(/\b(ASTH\d{10,20})\b/i);
+        if (!m || /cancel|closed|已取消/i.test(txt)) return;
+        const so = m[1].toUpperCase();
+        if (!seenOrderMap.has(so)) {
+          seenOrderMap.set(so, {
+            so, orderNumber: '', customerName: '', customerPhone: '',
+            product: txt.replace(so, '').slice(0, 70).trim(),
+            serviceType: '', serviceWay: '', applicationTime: '', salesSource: '', status: 'New'
+          });
+        }
+      });
+    }
+
     lastOrdersList = Array.from(seenOrderMap.values());
-    return { orders: lastOrdersList, totalVisible: items.length };
+    return { orders: lastOrdersList, totalVisible: items.length || lastOrdersList.length };
   }
 
   function runScan(notifyBg, autoPushToSheet) {
