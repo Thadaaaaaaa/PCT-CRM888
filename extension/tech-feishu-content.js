@@ -358,41 +358,47 @@
   }
 
   async function safeWriteTextClipboard(txt) {
-    try {
-      if (document.hasFocus()) {
-        await navigator.clipboard.writeText(txt);
-        return;
-      }
-    } catch (_) {}
-    const ta = document.createElement('textarea');
-    ta.value = txt;
-    ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0;';
-    document.body.appendChild(ta);
-    ta.focus();
-    ta.select();
-    document.execCommand('copy');
-    ta.remove();
+    // Write via Offscreen Document so Feishu's selected spreadsheet cell NEVER loses focus!
+    const off = await sendBg({ type: 'PCT_OFFSCREEN_WRITE_TEXT', text: txt });
+    if (off && off.ok) return;
+    await navigator.clipboard.writeText(txt);
+  }
+
+  async function safeWritePngClipboard(f) {
+    // Write PNG via Offscreen Document (immune to Feishu CSP & 5s user-activation expiry & never steals focus!)
+    const off = await sendBg({ type: 'PCT_OFFSCREEN_WRITE_PNG', base64: f.base64, mimeType: f.mimeType || 'image/png' });
+    if (off && off.ok) return;
+    await writePngClipboard(f);
   }
 
   function waitForFeishuCellClick() {
     return new Promise((resolve) => {
-      const handler = (ev) => {
-        if (ev.target === host || (ev.composedPath && ev.composedPath().includes(host))) return;
+      let done = false;
+      const finish = (val) => {
+        if (done) return;
+        done = true;
         cleanup();
-        // Wait briefly after pointerup so Chrome finishes transferring Document Focus from Side Panel -> Feishu
-        setTimeout(() => {
-          try { window.focus(); } catch (_) {}
-          resolve(true);
-        }, 180);
+        setTimeout(() => resolve(val), 220);
+      };
+      const onPointer = (ev) => {
+        if (ev.target === host || (ev.composedPath && ev.composedPath().includes(host))) return;
+        finish(true);
+      };
+      const onHookMsg = (ev) => {
+        if (ev.data && ev.data.pctSource === 'PCT_HOOK' && ev.data.type === 'PCT_FEISHU_CELL_CLICKED') {
+          finish(true);
+        }
       };
       const pollStop = setInterval(() => {
-        if (state.stopRequested) { cleanup(); resolve(false); }
+        if (state.stopRequested) finish(false);
       }, 150);
       function cleanup() {
         clearInterval(pollStop);
-        window.removeEventListener('pointerup', handler, true);
+        window.removeEventListener('pointerup', onPointer, true);
+        window.removeEventListener('message', onHookMsg);
       }
-      window.addEventListener('pointerup', handler, true);
+      window.addEventListener('pointerup', onPointer, true);
+      window.addEventListener('message', onHookMsg);
     });
   }
 
@@ -427,18 +433,21 @@
 
   async function importCaseFromAdminClipboard() {
     try {
-      const saved = await sendBg({ type: 'PCT_GET_ACTIVE_CASE' });
+      setStatus('⏳ กำลังดึงเคสจาก Back Office...');
+      const live = await sendBg({ type: 'PCT_READ_ADMIN_CASE' });
+      if (live && live.ok && live.packet && Array.isArray(live.packet.cols) && live.packet.cols.length) {
+        applyPacketToActiveCase(live.packet);
+        return;
+      }
       let pkt = null;
-      try {
-        const raw = (await navigator.clipboard.readText() || '').trim();
-        if (raw.startsWith('PCT_FEISHU_JOB:')) {
-          pkt = JSON.parse(raw.slice('PCT_FEISHU_JOB:'.length));
-        } else if (raw.startsWith('PCT_FEISHU_AUTOPASTE_V4:')) {
-          pkt = JSON.parse(raw.slice('PCT_FEISHU_AUTOPASTE_V4:'.length));
-        }
-      } catch (_) {}
-      if (!pkt && saved && saved.ok && saved.packet) {
-        pkt = saved.packet;
+      const offClip = await sendBg({ type: 'PCT_OFFSCREEN_READ_CLIPBOARD' });
+      const raw = String((offClip && offClip.ok && offClip.text) || '').trim();
+      if (raw.startsWith('PCT_FEISHU_JOB:')) pkt = JSON.parse(raw.slice('PCT_FEISHU_JOB:'.length));
+      else if (raw.startsWith('PCT_FEISHU_AUTOPASTE_V4:')) pkt = JSON.parse(raw.slice('PCT_FEISHU_AUTOPASTE_V4:'.length));
+
+      if (!pkt) {
+        const saved = await sendBg({ type: 'PCT_GET_ACTIVE_CASE' });
+        if (saved && saved.ok && saved.packet) pkt = saved.packet;
       }
       if (!pkt || !Array.isArray(pkt.cols) || !pkt.cols.length) {
         return setStatus('⚠️ ยังไม่พบเคสที่ส่งมา — กดปุ่มเขียว "⚡ ส่งเคสนี้เข้า Extension" ที่หน้า Back Office ก่อนนะครับ');
@@ -507,9 +516,8 @@
               c.done = true;
               await sleep(340);
             } else {
-              try { window.focus(); } catch (_) {}
-              await writePngClipboard(f);
-              await sleep(160);
+              await safeWritePngClipboard(f);
+              await sleep(140);
               const p = await sendBg({ type: 'PCT_CDP_PRESS_KEY', key: 'Paste' });
               if (!p.ok) throw new Error(p.error || 'วางรูปไม่สำเร็จ');
               c.done = true;

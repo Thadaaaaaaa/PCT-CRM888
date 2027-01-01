@@ -29,6 +29,65 @@ chrome.action.onClicked.addListener(async (tab) => {
   }
 });
 
+// ---------- Part 0: Offscreen Clipboard Document + Auto-Reinject Open Tabs ----------
+let creatingOffscreen = null;
+async function ensureOffscreenDocument() {
+  if (!chrome.offscreen) return false;
+  try {
+    if (chrome.runtime.getContexts) {
+      const ctxs = await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] });
+      if (ctxs && ctxs.length > 0) return true;
+    }
+  } catch (_) {}
+  if (creatingOffscreen) { await creatingOffscreen; return true; }
+  creatingOffscreen = chrome.offscreen.createDocument({
+    url: 'offscreen.html',
+    reasons: ['CLIPBOARD'],
+    justification: 'Read and write text and PNG images to clipboard without stealing focus from Feishu cells'
+  }).catch(() => {});
+  await creatingOffscreen;
+  creatingOffscreen = null;
+  return true;
+}
+
+async function sendOffscreen(msg) {
+  const ready = await ensureOffscreenDocument();
+  if (!ready) return { ok: false, error: 'Offscreen API unavailable' };
+  return new Promise(resolve => {
+    chrome.runtime.sendMessage(Object.assign({ target: 'offscreen' }, msg), resp => {
+      if (chrome.runtime.lastError) resolve({ ok: false, error: chrome.runtime.lastError.message });
+      else resolve(resp || { ok: false, error: 'No offscreen response' });
+    });
+  });
+}
+
+async function reinjectOpenTabs() {
+  try {
+    const adminTabs = await chrome.tabs.query({
+      url: ['https://thadaaaaaaa.github.io/*', 'http://localhost/*', 'http://127.0.0.1/*']
+    });
+    for (const t of adminTabs) {
+      if (t && t.id && /admin\.html|PCT-Technician888/i.test(String(t.url || ''))) {
+        chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['tech-admin-bridge.js'] }).catch(() => {});
+      }
+    }
+  } catch (_) {}
+  try {
+    const fsTabs = await chrome.tabs.query({
+      url: ['https://*.feishu.cn/sheets/*', 'https://*.larkoffice.com/sheets/*', 'https://*.larksuite.com/sheets/*']
+    });
+    for (const t of fsTabs) {
+      if (t && t.id && !/sheet=837dc7/i.test(String(t.url || ''))) {
+        chrome.scripting.executeScript({ target: { tabId: t.id, allFrames: true }, files: ['tech-page-hook.js'], world: 'MAIN' }).catch(() => {});
+        chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['tech-feishu-content.js'] }).catch(() => {});
+      }
+    }
+  } catch (_) {}
+}
+
+chrome.runtime.onInstalled.addListener(() => { reinjectOpenTabs(); });
+chrome.runtime.onStartup.addListener(() => { reinjectOpenTabs(); });
+
 // ---------- Part 1: Order Capacity CSV & Xiaomi ASP Active Tab Reader ----------
 async function fetchSheetCsv(sheetId, gid) {
   const sid = String(sheetId || DEFAULT_SHEET_ID).trim();
@@ -90,9 +149,9 @@ async function readActiveAspTab() {
 // ---------- Part 2: Live Back Office Case Reader (works even without refreshing admin.html!) ----------
 async function readCaseFromOpenAdminTab() {
   const tabs = await chrome.tabs.query({
-    url: ['https://thadaaaaaaa.github.io/PCT-Technician888/*', 'http://localhost/*', 'http://127.0.0.1/*']
+    url: ['https://thadaaaaaaa.github.io/*', 'http://localhost/*', 'http://127.0.0.1/*']
   });
-  const adminTab = tabs.find(t => /admin\.html/i.test(String(t.url || ''))) || tabs[0];
+  const adminTab = tabs.find(t => /admin\.html|PCT-Technician888/i.test(String(t.url || '')));
   if (!adminTab || !adminTab.id) {
     return { ok: false, reason: 'NO_ADMIN_TAB' };
   }
@@ -107,8 +166,14 @@ async function readCaseFromOpenAdminTab() {
           if (raw) token = (JSON.parse(raw) || {}).token || '';
         } catch (_) {}
         const apiUrl = (window.PCT && window.PCT.getApiUrl) ? window.PCT.getApiUrl() : '';
-        const pkt = window.__PCT_LAST_FEISHU_PACKET__ || null;
-        if (pkt) {
+        let pkt = window.__PCT_LAST_FEISHU_PACKET__ || null;
+        if (!pkt) {
+          try {
+            const node = document.getElementById('pct-feishu-staged-json');
+            if (node && node.textContent) pkt = JSON.parse(node.textContent);
+          } catch (_) {}
+        }
+        if (pkt && Array.isArray(pkt.cols) && pkt.cols.length) {
           return Object.assign({}, pkt, {
             adminToken: pkt.adminToken || token,
             apiUrl: pkt.apiUrl || apiUrl
@@ -349,6 +414,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || !msg.type) return;
   (async () => {
     try {
+      if (msg.type === 'PCT_SIDEPANEL_INIT') {
+        reinjectOpenTabs();
+        return sendResponse({ ok: true });
+      }
+      if (msg.type === 'PCT_OFFSCREEN_READ_CLIPBOARD') return sendResponse(await sendOffscreen({ type: 'OFFSCREEN_READ_CLIPBOARD' }));
+      if (msg.type === 'PCT_OFFSCREEN_WRITE_TEXT') return sendResponse(await sendOffscreen({ type: 'OFFSCREEN_WRITE_TEXT', text: msg.text }));
+      if (msg.type === 'PCT_OFFSCREEN_WRITE_PNG') return sendResponse(await sendOffscreen({ type: 'OFFSCREEN_WRITE_PNG', base64: msg.base64, mimeType: msg.mimeType }));
+
       if (msg.type === 'FETCH_ORDER_CAPACITY_CSV') return sendResponse(await fetchSheetCsv(msg.sheetId, msg.gid));
       if (msg.type === 'READ_XIAOMI_ASP_TAB') return sendResponse(await readActiveAspTab());
       if (msg.type === 'PCT_READ_ADMIN_CASE') return sendResponse(await readCaseFromOpenAdminTab());

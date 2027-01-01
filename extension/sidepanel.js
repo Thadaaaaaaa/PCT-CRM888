@@ -400,17 +400,36 @@
     }
   }
 
+  function readExtensionClipboardSync() {
+    try {
+      const ta = document.createElement('textarea');
+      ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0;';
+      document.body.appendChild(ta);
+      ta.focus();
+      document.execCommand('paste');
+      const val = String(ta.value || '').trim();
+      ta.remove();
+      return val;
+    } catch (_) {
+      return '';
+    }
+  }
+
   async function importFeishuCaseFromBackOffice() {
     setStatus('⏳ กำลังดึงเคสจาก Back Office...');
-    // 1. First try live read from any open admin.html tab (works without refreshing!)
+    // 1. Live read from any open admin.html tab (DOM #pct-feishu-staged-json + window packet)
     const liveRes = await sendBg({ type: 'PCT_READ_ADMIN_CASE' });
     if (liveRes && liveRes.ok && liveRes.packet) {
       await refreshFeishuStatus();
       return setStatus(`✅ ดึงเคส ${liveRes.packet.soNumber || ''} จากแท็บ Back Office แล้ว!`);
     }
-    // 2. Fallback: read from clipboard (PCT_FEISHU_JOB:...)
+    // 2. Reliable MV3 clipboard read via execCommand('paste') (never throws NotAllowedError!)
     try {
-      const raw = (await navigator.clipboard.readText() || '').trim();
+      let raw = readExtensionClipboardSync();
+      if (!raw) {
+        const off = await sendBg({ type: 'PCT_OFFSCREEN_READ_CLIPBOARD' });
+        raw = String((off && off.ok && off.text) || '').trim();
+      }
       let pkt = null;
       if (raw.startsWith('PCT_FEISHU_JOB:')) pkt = JSON.parse(raw.slice('PCT_FEISHU_JOB:'.length));
       else if (raw.startsWith('PCT_FEISHU_AUTOPASTE_V4:')) pkt = JSON.parse(raw.slice('PCT_FEISHU_AUTOPASTE_V4:'.length));
@@ -561,6 +580,7 @@
   }
 
   (async function init() {
+    sendBg({ type: 'PCT_SIDEPANEL_INIT' });
     await loadSavedState();
     await refreshSheet();
     await refreshFeishuStatus();

@@ -136,6 +136,16 @@
     }
   }, true);
 
+  // Forward cell clicks from ANY Feishu iframe to window.top so waitForFeishuCellClick never hangs!
+  window.addEventListener('pointerup', (ev) => {
+    try {
+      const t = ev.target;
+      if (t && t.closest && (t.closest('#pct-suite-v4-feishu-host') || t.closest('#pct-feishu-ext-host'))) return;
+      if (ev.composedPath && ev.composedPath().some(n => n && (n.id === 'pct-suite-v4-feishu-host' || n.id === 'pct-feishu-ext-host'))) return;
+      notifyTop({ type: 'PCT_FEISHU_CELL_CLICKED' });
+    } catch (_) {}
+  }, true);
+
   if (typeof window.showOpenFilePicker === 'function') {
     const origPicker = window.showOpenFilePicker.bind(window);
     window.showOpenFilePicker = async function (opts) {
